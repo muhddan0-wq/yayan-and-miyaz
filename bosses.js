@@ -55,7 +55,7 @@ function drawBlorg(B, dark = 0) {
 const sparks = (x, y) => { if (sin(clock * 23 + x) > .2) star8(x + sin(clock * 91) * 40, y + sin(clock * 73) * 40, 90, '#fff3a0', clock * 5); };
 const blorg2 = () => {
   const spot = (x, y) => B => [B.x + x * B.k, B.y + y * B.k];
-  const B = makeBoss({ name: 'BLORG REBORN', x: S.lair, y: 742, k: 1.36, body: (x, y, r) => Math.abs(x - B.x) < 620 * B.k + r && y > B.y - 2100 * B.k - r,
+  const B = makeBoss({ name: 'BLORG REBORN', x: S.lair, y: 742, k: 2, body: (x, y, r) => Math.abs(x - B.x) < 620 * B.k + r && y > B.y - 2100 * B.k - r,
     parts: [
       { id: 'claw', hp: 120, r: 230, c: '#cfd6e6', at: B => [B.x - 600 * B.k, B.y - 900 * B.k], shout: 'NO MORE CLAW!', say: 'His claw is off! Get the drill!' },
       { id: 'drill', hp: 120, r: 230, c: '#cfd6e6', at: B => [B.x + 610 * B.k, B.y - 800 * B.k], shout: 'NO MORE DRILL!' },

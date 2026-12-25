@@ -6,7 +6,7 @@ let K = cg; // whichever canvas is being drawn on
 let size = 0; // 0 is the town. The bigger sizes live in sizes.js
 
 /* ---------- canvas drawing helpers, same pencil look ---------- */
-const kept = new Map(), pathOf = d => { let p = kept.get(d); if (!p) kept.set(d, p = new Path2D(d)); return p; };
+const kept = new Map(), pathOf = d => { let p = kept.get(d); if (!p) { if (kept.size > 1500) kept.clear(); kept.set(d, p = new Path2D(d)); } return p; };
 const ink = (w, c = INK) => { if (w) { K.lineWidth = w; K.strokeStyle = c; K.stroke(); } };
 const kp = (d, f, w = 5, c = INK) => { const p = pathOf(d); if (f) { K.fillStyle = f; K.fill(p); } if (w) { K.lineWidth = w; K.strokeStyle = c; K.stroke(p); } };
 const kr = (x, y, w, h, f, r = 0, lw = 5, c = INK) => { K.beginPath(); if (r && K.roundRect) K.roundRect(x, y, w, h, r); else K.rect(x, y, w, h); if (f) { K.fillStyle = f; K.fill(); } ink(lw, c); };
@@ -98,7 +98,7 @@ function add(k, x, y) { const [w, h, wt] = THING[k]; things.push({ k, x, y, w, h
 /* ---------- breaking things ---------- */
 Object.assign(KIND, { chunk: [2.2, 330, -520, 1300], glass: [1.1, 300, -300, 1200], dust: [1.5, 110, -60], fire: [.62, 170, -90], ring: [.45, 0, 0], word: [1, 0, -70], slime: [.9, 300, -380, 1200], star: [1.4, 260, -160], feathers: [2.4, 260, -120, 90], conf: [4, 200, -500, 260] });
 let words = 0, slow = 0, flash = 0, lastNews = '';
-const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; if (size) x = clamp(x, cam.x + cam.w * .2, cam.x + cam.w * .8); air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
+const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; if (size) { const m = clamp(s.length * k * .0128, .08, .47) * cam.w; x = clamp(x, cam.x + m, cam.x + cam.w - m); } air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
 function boom(x, y, r, loudness = r / 160) {
   scare(x);
   air('ring', x, y, { R: r * 1.5 }); const n = clamp(Math.round(r / 13), 3, 15);
