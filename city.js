@@ -31,7 +31,7 @@ function bang(v = 1, d = .5) { if (!loud() || ac.currentTime - lastBang < .05) r
 function note(f0, f1, d = .15, type = 'square', v = .05) { if (!loud()) return; const t = ac.currentTime, s = ac.createOscillator(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); s.connect(vol(v, d)); s.start(t); s.stop(t + d); }
 const tune = l => l.forEach((f, i) => setTimeout(() => note(f, f, .22, 'triangle', .13), i * 110));
 
-/* ---------- building the city. Everybody is at the beach, and every place is something nobody will miss ---------- */
+/* ---------- building the city. Every place is something nobody will miss ---------- */
 const SMALL = [['BROCCOLI SHOP', 'broccoli'], ['DENTIST', 'tooth'], ['SOCK SHOP', 'sock'], ['TIDY-UP CLUB', 'tank'], ['ITCHY JUMPERS', 'mast'], ['COLD PEAS', 'broccoli'], ['HAIRCUTS', 'mast']];
 const MID = [['HOMEWORK FACTORY', 'pencil'], ['MATHS TEST HQ', 'pencil'], ['NAP HOTEL', 'moon'], ['ALARM CLOCKS', 'clock'], ['CHORES OFFICE', 'tank'], ['WAITING ROOM', 'clock'], ['VEGGIE BANK', 'broccoli']];
 const TALL = [['BEDTIME TOWER', 'moon'], ['HOMEWORK TOWER', 'pencil'], ['SPELLING TESTS', 'mast'], ['VERY LONG MEETINGS', 'clock'], ['TOOTHPASTE TOWER', 'tooth']];
@@ -46,7 +46,7 @@ const ROOFS = {
   moon: w => { at(w / 2 - 14, -60, .3, 1, () => kp('M10 -56A58 58 0 1 0 50 26A46 46 0 0 1 10 -56Z', '#ffe066', 6)); kt('Z', w / 2 + 52, -74, 54, '#fffdf6', 9); kt('z', w / 2 + 88, -112, 40, '#fffdf6', 8); },
   clock: w => at(w / 2, -62, 0, 1, () => { ke(0, 0, 58, 58, '#fffdf6', 7); kl([[0, -32], [0, 0], [24, 12]], INK, 8); ke(-36, -58, 17, 13, '#e0453a'); ke(36, -58, 17, 13, '#e0453a'); }),
 };
-let builds = [], things = [], total = 1, done = 0, decals = [], news = 'EVERYBODY IS AT THE BEACH TODAY', skyline = [];
+let builds = [], things = [], total = 1, done = 0, decals = [], news = 'WHAT A LOVELY QUIET DAY', skyline = [];
 function block(x, w, h, [sign, roof], down) {
   const c = pick(WALL), b = { x, w, h, c, sign, roof, down, st: 0, t: 0, holes: 0, shake: 0, win: [], hp: w * h / 340 }; b.max = b.hp;
   const cols = Math.floor((w - 40) / 76), rows = Math.floor((h - 236) / 92), gap = (w - cols * 48) / (cols + 1);
@@ -81,7 +81,7 @@ const THING = { // width, height, how hard it is, how it looks standing on (0, 0
   post: [70, 130, 3, () => { kr(-8, -60, 16, 60, '#8a5a3a', 0); kp('M-34 -58V-104Q-34 -130 0 -130T34 -104V-58Z', '#2f6fc0'); kr(-20, -100, 40, 9, INK, 3, 0); }],
 };
 function makeCity() {
-  builds = []; things = []; decals = []; done = 0; lastNews = ''; news = 'EVERYBODY IS AT THE BEACH TODAY';
+  builds = []; things = []; people = []; decals = []; done = 0; lastNews = ''; news = 'WHAT A LOVELY QUIET DAY';
   const decks = [SMALL, MID, TALL].map(l => [...l].sort(() => Math.random() - .5)), next = k => { const s = decks[k].shift(); decks[k].push(s); return s; };
   for (let x = 330, i = 0; x < TOWN - 360; i++) { const far = x / TOWN, k = i % 4 === 3 && far > .2 ? 2 : Math.random() < .75 - far * .7 ? 0 : 1, w = Math.round([rand(270, 330), rand(310, 380), rand(290, 340)][k]), h = Math.round([rand(290, 340), rand(420, 560), rand(640, 790)][k]); builds.push(block(x, w, h, next(k))); x += w + (i % 3 === 2 ? 190 : 34); }
   for (let x = TOWN + 260; x < ALL - 400;) { const w = Math.round(rand(300, 360)), h = Math.round(rand(620, 860)); builds.push(block(x, w, h, next(2), true)); x += w + rand(30, 120); }
@@ -99,6 +99,7 @@ Object.assign(KIND, { chunk: [2.2, 330, -520, 1300], glass: [1.1, 300, -300, 120
 let words = 0, slow = 0, flash = 0, lastNews = '';
 const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
 function boom(x, y, r, loudness = r / 160) {
+  scare(x);
   air('ring', x, y, { R: r * 1.5 }); const n = clamp(Math.round(r / 13), 3, 15);
   for (let i = 0; i < n; i++) air('fire', x + rand(-r, r) * .5, y + rand(-r, r) * .5, { s: r / 75 * rand(.7, 1.3) });
   for (let i = 0; i < r / 45; i++) air('dust', x + rand(-r, r) * .6, y + rand(-r, r) * .4, { s: r / 80 });
@@ -122,9 +123,11 @@ function hurt(b, x, y, r, pow, from) {
   let g = 0; for (const p of b.win) if (p.ok && Math.hypot(b.x + p.x + 24 - x, top + p.y + 30 - y) < r * 1.25) { p.ok = false; g++; if (Math.hypot(b.x + p.x + 24 - x, top + p.y + 30 - y) > q) { const was = K; K = c; c.globalCompositeOperation = 'source-atop'; kr(p.x + 3, p.y + 3, 42, 54, '#3a3145', 0, 0); at(p.x, p.y, 0, 1, () => kp('M4 4L20 4L10 24L4 20ZM44 4V26L34 14ZM4 56L4 40L18 56ZM44 56L28 56L42 42Z', '#d6f1fb', 0)); c.globalCompositeOperation = 'source-over'; K = was; } for (let i = 0; i < 4; i++) air('glass', b.x + p.x + rand(0, 48), top + p.y + rand(0, 60)); }
   if (g) note(rand(1900, 2600), 900, .09, 'triangle', .05);
   for (let i = 0; i < clamp(r / 26, 2, 7); i++) air('chunk', x + rand(-q, q) * .6, y + rand(-q, q) * .6, { c: Math.random() < .7 ? b.c : '#fffdf6', floor: rand(650, 830), s: rand(.7, 1.2) * clamp(r / 90, .7, 2) });
+  scare(x); if (Math.random() < Math.min(.12, pow * .008)) fling(b, x, y, .8);
   const v = Math.min(pow, b.hp); b.hp -= v; score(v, b.x); if (b.hp <= .01) collapse(b, from < b.x + b.w / 2 ? 1 : -1);
 }
 function collapse(b, dir) {
+  for (let i = 0, n = b.topple ? 9 : 6; i < n; i++) fling(b, b.x + rand(.08, .92) * b.w, GY - b.h * rand(.3, 1));
   b.st = 1; b.t = 0; b.dir = dir; b.topple = b.h > 600; slow = Math.max(slow, .3); shake = .7; bang(1.6, 1.3); news = `BREAKING NEWS: ${b.sign} IS GONE!`; word(b.topple ? 'TIMBER!' : 'CRASH!', b.x + b.w / 2, GY - b.h * .6, 1.5); BOYS[Math.random() < .5 ? 0 : 1].say = [pick(['Did you SEE that?!', 'Bye bye building!', 'Again! Again!', 'That was awesome!', b.topple ? 'TIMBERRR!' : 'Smashed it!']), 2];
   b.pile = Array.from({ length: 16 }, (_, i) => ({ x: rand(-.05, 1.05) * b.w, y: -rand(0, 34) * (1 - Math.abs(i / 8 - 1)) - rand(0, 26), w: rand(34, 96), h: rand(20, 46), r: rand(-.6, .6), c: pick([b.c, b.c, '#fffdf6', '#8d8792', '#c98a5b']) }));
 }
@@ -133,12 +136,67 @@ function crumble(b, dt) {
   if (!b.topple) for (let i = 0; i < 2; i++) { air('dust', b.x + rand(0, b.w), GY - rand(0, 40), { s: 2.2 }); if (Math.random() < .4) air('chunk', b.x + rand(0, b.w), GY - b.h * (1 - k) * rand(.4, 1), { c: b.c, floor: rand(650, 830), s: 1.4 }); }
   if (k < 1) return; b.st = 2; shake = .8; bang(2, 1.4);
   if (b.topple) { const ex = b.dir > 0 ? b.x + b.w : b.x; for (let d = 60; d < b.h; d += 110) { const x = ex + b.dir * d; hit(x, GY - 70, 105, 34); for (let i = 0; i < 4; i++) air('dust', x + rand(-60, 60), GY - rand(-20, 90), { s: 3 }); for (let i = 0; i < 3; i++) air('chunk', x, GY - 60, { c: b.c, floor: rand(650, 830), s: 1.6 }); } }
-  for (let i = 0; i < 12; i++) air('dust', b.x + rand(0, b.w), GY - rand(0, 120), { s: 3.4 });
+  for (let i = 0; i < 12; i++) air('dust', b.x + rand(0, b.w), GY - rand(0, 120), { s: 2.5 });
 }
 function launch(t, x, pow) { t.st = 1; score(t.wt * 3, t.x); const k = t.big ? 1 : 1.25; t.vz = rand(560, 820) * k + Math.min(260, pow * 6); t.vx = (Math.sign(t.x - x) || 1) * rand(120, 420); t.vr = rand(-7, 7); if (t.k === 'hydrant') decals.push({ k: 'water', x: t.x, y: t.y, t: 0 }); note(t.big ? 320 : 700, 90, .2, 'sawtooth', .05); for (let i = 0; i < 4; i++) air('bit', t.x, t.y - t.h / 2, { c: t.c }); if (t.big) word(pick(['HONK!', 'BEEP!', 'CLANG!']), t.x, t.y - 170); }
 function flyThing(t, dt) {
   t.vz -= 1700 * dt; t.z += t.vz * dt; t.x += t.vx * dt; t.r += t.vr * dt; if (t.z > 0) return; t.z = 0; t.st = 2; t.t = 0; t.r = t.big ? rand(-.1, .1) + (Math.random() < .5 ? PI : 0) : 0;
   if (t.big) { boom(t.x, t.y - 50, 125); decals.push({ k: 'burn', x: t.x, y: t.y, r: 120 }); hit(t.x, t.y - 60, 135, 9); } else { bang(.3, .15); for (let i = 0; i < 4; i++) air('chunk', t.x, t.y - 20, { c: '#8d8792', floor: t.y, s: .6 }); }
+}
+
+/* ---------- the people. They panic, run away and fly out of buildings, but nobody ever gets hurt ---------- */
+let people = [], nextWalker = 0, lastYell = 0, flung = 0;
+const LOOK = { broccoli: ['chef'], tooth: ['mask', 'bald'], pencil: ['glasses', 'tie'], moon: ['nightcap'], clock: ['tie', 'bald'], sock: ['cap', 'curlers'], tank: ['cap', 'tie'], mast: ['curlers', 'glasses'] };
+const YELL = ['AAAAH!', 'Run!', 'Not again!', 'My sandwich!', 'I want my mum!', 'Mind the robots!', 'I just parked there!', 'Nope nope nope!', 'My hat!', 'Is it lunch yet?'], WHEE = ['WHEEEEE!', 'I can fly!', 'I was on the loo!', 'Wrong stop!', 'Hello bird!', 'Best day ever!', 'I quit!', 'Woooaaah!'], FINE = ['I am OK!', 'Again! Again!', 'Where are my trousers?', 'Ta-daaa!', 'Ow, my dignity.'];
+const RIDES = ['toilet', 'toilet', 'bath', 'chair', 'undies', 'undies', 'umbrella', 'balloon', 'balloon', null, null, null, null];
+const person = (x, y, more) => ({ x, y, z: 0, vx: 0, vz: 0, r: 0, vr: 0, t: rand(0, 9), st: 'walk', dir: Math.random() < .5 ? -1 : 1, pace: rand(.85, 1.2), skin: pick(['#fbdcc4', '#dba77d', '#8d5a3b', '#f0c39c']), hair: pick(['#38251f', '#17151a', '#c9772f', '#d9d4cc', '#e6b93f']), shirt: pick(['#e0453a', '#2f9be0', '#5dbb63', '#8a53d6', '#ff9ac4', '#f8a51e']), legs: pick(['#3b4a6b', '#6b4a3c', '#4a4653']), wear: pick(['cap', 'tie', 'glasses', 'curlers', 'bald', null, null]), ride: null, say: null, ...more });
+const yell = (p, list, gap = .9) => { if (clock - lastYell < gap) return; lastYell = clock; p.say = [pick(list), 1.5]; };
+function scare(x, far = 800) { for (const p of people) if (p.st === 'walk' && Math.abs(p.x - x) < far || p.st === 'run' && Math.abs(p.x - x) < 260) { if (p.st === 'walk') { p.st = 'run'; p.hop = .35; yell(p, YELL); } p.dir = p.x < x ? -1 : 1; } }
+function fling(b, x, y, power = 1) { // one person leaves a building the quick way
+  if (people.length > 46) people.splice(people.findIndex(p => p.st !== 'fly'), 1); flung++;
+  const ride = pick(RIDES), side = Math.sign(x - b.x - b.w / 2) || 1, land = rand(640, 800), p = person(x, land, { st: 'fly', ride, ...(Math.random() < .5 && { wear: pick(LOOK[b.roof]) }), z: land - y, vz: rand(620, 1150) * power, vx: (side * rand(60, 430) + rand(-160, 160)) * power, vr: rand(4, 11) * side, t: 0, dir: side, bounces: 0, cx: x, turns: rand(0, 6) });
+  if (ride === 'undies' || ride === 'umbrella') { p.vr = 0; p.vz *= .95; } if (ride === 'balloon') { p.life = rand(1.8, 2.8); p.vr = 0; } people.push(p); yell(p, WHEE, .5); if (Math.random() < .5) note(500, 1500, .4, 'sine', .05);
+  if (ride === 'toilet' && Math.random() < .6) news = 'MAN SEEN FLYING PAST ON A TOILET'; else if (ride === 'undies' && Math.random() < .5) news = 'GIANT UNDERPANTS SAVE THE DAY';
+}
+function movePeople(dt) {
+  if ((nextWalker -= dt) < 0) { nextWalker = .45; const max = fighting() ? 0 : act === 'robot' ? 12 : 8; if (people.filter(p => p.st === 'walk').length < max) { const side = Math.random() < .5 ? -1 : 1, x = side > 0 ? cam.x - 90 : cam.x + cam.w + 90; if (x > 60 && x < wide() - 60) people.push(person(x, rand(636, 694), { dir: side })); } }
+  if (act === 'robot' && !scene) BOYS.forEach(b => scare(b.x, 950));
+  for (const p of people) {
+    p.t += dt; if (p.say && (p.say[1] -= dt) < 0) p.say = null;
+    if (p.st === 'walk') p.x += p.dir * 75 * p.pace * dt;
+    else if (p.st === 'run') { p.hop = Math.max(0, (p.hop ?? 0) - dt); p.z = p.hop > 0 ? sin(p.hop / .35 * PI) * 60 : 0; p.x += p.dir * 520 * p.pace * dt; if (Math.random() < dt * 4) air('dust', p.x - p.dir * 14, p.y - 4, { s: .5 }); }
+    else if (p.st === 'dizzy') { p.r = 0; if (p.t > 1.3) { p.st = 'run'; p.ride = null; p.hop = .35; p.dir = p.x < midX() ? -1 : 1; } }
+    else {
+      if (p.ride === 'balloon' && p.t < p.life) { p.turns += dt * 7; const a = p.turns; p.vx = cos(a) * 640 + p.dir * 170; p.vz = sin(a) * 640 + 60; p.r = Math.atan2(-p.vz, p.vx) + PI / 2; if (Math.random() < .5) air('gas', p.x, p.y - p.z - 50, { s: .5, vx: -p.vx * .2, vy: p.vz * .2 }); p.z = Math.max(150, p.z); }
+      else { const soft = (p.ride === 'undies' || p.ride === 'umbrella') && p.vz < 0; p.vz -= (soft ? 500 : 1500) * dt; if (soft) { p.vz = Math.max(p.vz, -170); p.vx *= 1 - dt * .8; p.r = sin(p.t * 3) * .22; } else p.r += p.vr * dt; }
+      p.x += p.vx * dt; p.z += p.vz * dt;
+      if (p.z <= 0) { p.z = 0; const soft = p.ride === 'undies' || p.ride === 'umbrella'; if (!soft && p.bounces++ < 2) { p.vz = 520 / p.bounces; p.vx *= .55; p.vr *= .6; note(180, 620, .16, 'sine', .07); air('dust', p.x, p.y, { s: .9 }); if (p.bounces === 1) word(pick(['BOING!', 'BONK!', 'PLOP!']), p.x, p.y - 150, .7); } else { p.st = 'dizzy'; p.t = soft ? .7 : 0; p.r = p.vx = p.vz = 0; yell(p, FINE, .4); } }
+    }
+  }
+  people = people.filter(p => p.st === 'fly' || p.st === 'dizzy' || (p.x > cam.x - 260 && p.x < cam.x + cam.w + 260));
+}
+function drawPerson(p) {
+  const run = p.st === 'run', fly = p.st === 'fly', walk = p.st === 'walk', panic = run || fly, s = p.t * (run ? 24 : 7) * p.pace, k = run ? 17 : walk ? 9 : 0, seat = p.ride === 'toilet' || p.ride === 'chair' || p.ride === 'bath';
+  if (p.x < cam.x - 300 || p.x > cam.x + cam.w + 300) return; ke(p.x, p.y, clamp(26 - p.z / 40, 8, 26), 6, '#1a102433', 0);
+  at(p.x, p.y - p.z, 0, 1.12, () => {
+    K.translate(0, -56); K.rotate(p.r); K.translate(0, 56);
+    if (p.ride === 'undies') { kl([[-24, -72], [-58, -168]], INK, 3); kl([[24, -72], [58, -168]], INK, 3); kp('M-78 -236Q0 -258 78 -236L70 -160Q38 -166 18 -148Q0 -168 -18 -148Q-38 -166 -70 -160Z', '#fffdf6', 5); kl([[-76, -226], [76, -226]], '#e0453a', 6); for (const [x, y] of [[-44, -196], [0, -200], [44, -196]]) ke(x, y, 8, 8, '#ff9ac4', 0); }
+    if (p.ride === 'umbrella') { kl([[26, -70], [26, -190]], INK, 5); kp('M-52 -176Q-40 -236 26 -240Q92 -236 104 -176Q84 -190 66 -176Q46 -190 26 -176Q6 -190 -14 -176Q-34 -190 -52 -176Z', p.shirt, 5); }
+    if (p.ride === 'toilet') { kr(-46, -76, 22, 46, '#fffdf6', 5, 4); kp('M-30 -36H34Q34 -10 12 -8L16 6H-22L-18 -8Q-32 -14 -30 -36Z', '#fffdf6', 4); }
+    if (p.ride === 'chair') { kr(-36, -84, 12, 54, '#3b3a42', 5, 4); kr(-30, -36, 58, 11, '#3b3a42', 5, 4); kl([[0, -26], [0, -4]], INK, 6); kl([[-22, 2], [0, -6], [22, 2]], INK, 6); }
+    const foot = seat ? [[30, -12], [38, -16]] : fly ? [[-20 + sin(p.t * 20) * 9, 0], [20 + sin(p.t * 20 + 2) * 9, 0]] : p.st === 'dizzy' ? [[26, -2], [34, -2]] : [[sin(s) * k, -Math.max(0, cos(s)) * k * .6], [-sin(s) * k, -Math.max(0, -cos(s)) * k * .6]], low = p.st === 'dizzy' ? 22 : 0, flip = p.dir;
+    K.scale(flip, 1); K.translate(0, low); foot.forEach(([x, y], i) => { const c = [i ? 7 : -7, -36], f = [x, y - low]; kl([c, f], INK, 14); kl([c, f], p.legs, 8); ke(f[0] + 4, f[1] - 1, 9, 5, '#3b3a42', 3); });
+    const wave = sin(p.t * 26) * 9, hands = p.ride === 'undies' ? [[-24, -92], [24, -92]] : p.ride === 'umbrella' ? [[-30, -84 + wave], [26, -84]] : panic ? [[-32 + wave * .4, -104 + wave], [32 + wave * .4, -104 - wave]] : p.st === 'dizzy' ? [[-24, -36], [24, -36]] : [[-20 - sin(s) * 8, -40], [20 - sin(s) * 8, -40]];
+    hands.forEach(([x, y], i) => { const a = [i ? 15 : -15, -62]; kl([a, [x, y]], INK, 13); kl([a, [x, y]], p.shirt, 7); ke(x, y, 6, 6, p.skin, 3); });
+    kr(-18, -70, 36, 38, p.wear === 'chef' || p.wear === 'mask' ? '#fffdf6' : p.shirt, 11, 4); if (p.wear === 'tie') kp('M-4 -68H4L6 -44L0 -38L-6 -44Z', '#e0453a', 2);
+    if (p.ride === 'bath') { kr(-50, -46, 100, 14, '#fffdf6', 7, 4); kp('M-44 -34H44Q42 2 22 4H-22Q-42 2 -44 -34Z', '#fffdf6', 4); for (const [x, r] of [[-34, 11], [-14, 13], [10, 12], [32, 11]]) ke(x, -50, r, r, '#fff', 2, '#bfe3f2'); }
+    const look = p.wear; if (look !== 'bald') ke(0, -96, 28, 26, p.hair, 4); ke(1, -91, 25, 23, p.skin, 4); if (look !== 'bald' && look !== 'chef' && look !== 'nightcap') kp('M-24 -96Q-22 -118 2 -118Q26 -116 26 -96Q12 -106 -2 -104Q-14 -102 -24 -96Z', p.hair, 0);
+    if (p.st === 'dizzy') for (const x of [-7, 13]) { kl([[x - 4, -98], [x + 4, -90]], INK, 3); kl([[x + 4, -98], [x - 4, -90]], INK, 3); } else for (const x of [-7, 13]) { ke(x, -94, panic ? 8 : 5, panic ? 9 : 6, '#fff', 2.5); ke(x + 1.5, -94, 2.6, 2.6, INK, 0); }
+    if (panic) ke(4, -78, 6, 5 + Math.abs(wave) * .3, '#6d2133', 2.5); else kl([[-3, -80], [3, -78], [9, -80]], INK, 3);
+    if (look === 'chef') kp('M-20 -108H22V-122Q38 -130 26 -142Q18 -154 2 -146Q-14 -156 -24 -142Q-36 -130 -20 -122Z', '#fffdf6', 4); if (look === 'cap') { kp('M-24 -102Q-22 -124 2 -124Q26 -122 26 -102Z', '#2f9be0', 4); kl([[22, -102], [42, -100]], INK, 7); } if (look === 'nightcap') { kp('M-26 -102Q-14 -132 -44 -146Q14 -146 27 -102Z', '#8a53d6', 4); ke(-46, -144, 7, 7, '#fffdf6', 3); } if (look === 'curlers') for (const x of [-18, 1, 20]) kr(x - 8, -124, 16, 13, '#ff9ac4', 5, 3); if (look === 'glasses') { for (const x of [-7, 13]) ke(x, -94, 11, 11, null, 3); kl([[4, -94], [2, -94]], INK, 3); } if (look === 'mask') ke(4, -79, 14, 8, '#a5e0f5', 3);
+    if (p.st === 'dizzy') for (let i = 0; i < 3; i++) at(cos(p.t * 7 + i * 2.1) * 30, -128 + sin(p.t * 7 + i * 2.1) * 8, p.t * 4, .8, () => kp(STAR, '#ffe066', 2));
+  });
+  if (p.say) { const q = Math.max(.75, cam.w / 2100); at(p.x, p.y - p.z - (p.ride === 'undies' || p.ride === 'umbrella' ? 300 : 175), 0, q, () => { K.font = '700 34px Gaegu,"Comic Sans MS",cursive'; const w = K.measureText(p.say[0]).width + 30; kp('M-8 14L0 32L10 14Z', '#fffdf6', 4); kr(-w / 2, -28, w, 45, '#fffdf6', 20, 4); kt(p.say[0], 0, 5, 34, INK); }); }
 }
 
 /* ---------- flying attacks. Each goes from the boy to where you point ---------- */
@@ -354,8 +412,8 @@ function muteIcon() { $('#mute').innerHTML = `<svg viewBox="0 0 28 28" aria-hidd
 $('#mute').onclick = () => { save.quiet = !save.quiet; keep(); wakeSound(); muteIcon(); }; $('#team').onclick = teamBlast; muteIcon();
 function arrive(from) { // the place has just changed
   const city = place === 'city'; document.body.classList.toggle('city', city); $('#smash').hidden = city; $('#wow').hidden = city; $('#mute').hidden = !city; $('#card').hidden = $('#end').hidden = true; mouse.down = mouse.tapped = false; mouse.until = 0; svg.setAttribute('aria-label', city ? 'Yayan and Miyaz in the city. They smash what you point at.' : 'Yayan and Miyaz playing. They follow your mouse.');
-  shots = []; beams = []; scene = null; slow = flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
-  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; mouse.sx = innerWidth * .5; tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#acts').hidden = $('#team').hidden = true; $('#acts').hidden = false; }
+  shots = []; beams = []; people = []; scene = null; slow = flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
+  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); mouse.sx = innerWidth * .5; tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#acts').hidden = $('#team').hidden = true; $('#acts').hidden = false; }
   nowRobot = false;
 }
 let nowRobot = false, navY = 0;
@@ -377,7 +435,7 @@ function cityTick(dt) {
   for (const b of builds) { b.shake = Math.max(0, b.shake - dt); if (b.st === 1) crumble(b, dt); else if (!b.st && b.hp < b.max * .45 && Math.random() < .05 && b.x > cam.x - 300 && b.x < cam.x + cam.w) air('dust', b.x + rand(20, b.w - 20), GY - b.h * rand(.3, 1), { s: 1.4, vy: -90 }); }
   for (const t of things) if (t.st === 1) flyThing(t, dt); else if (t.st === 2 && t.big && t.x > cam.x && t.x < cam.x + cam.w && Math.random() < .03) air('dust', t.x, t.y - 60, { s: 1, vy: -110 });
   for (const d of decals) if (d.k === 'water') { d.t += dt; if (d.t < 9 && d.x > cam.x && d.x < cam.x + cam.w) for (let i = 0; i < 2; i++) air('drop', d.x + rand(-8, 8), d.y - 10, { vx: rand(-90, 90), vy: rand(-760, -560), s: 1.5 }); } if (decals.length > 70) decals.shift();
-  flash = Math.max(0, flash - dt * 2.2); hud();
+  movePeople(dt); flash = Math.max(0, flash - dt * 2.2); hud();
 }
 const put = (e, k, v) => { if (e[k] !== v) e[k] = v; }, wide100 = (e, v) => { const s = Math.round(v) + '%'; if (e.style.width !== s) e.style.width = s; };
 function hud() {
@@ -407,7 +465,7 @@ function cityBack() {
   for (const d of decals) if (d.k === 'burn') { ke(d.x, d.y, d.r, d.r * .2, '#3a3844', 0); kl([[d.x - d.r * 1.25, d.y + 5], [d.x - d.r * .5, d.y - 4], [d.x, d.y + 6], [d.x + d.r * .6, d.y - 6], [d.x + d.r * 1.3, d.y + 4]], '#3a3844', 6); }
   builds.forEach(drawBuilding);
   if (act !== 'robot' && x + w > TOWN - 260) at(TOWN - 80, 660, 0, 1, () => { kr(-110, -160, 220, 100, '#f8d12f', 8, 7); kt('DOWNTOWN', 0, -118, 40, INK); kt('robots only', 0, -80, 34, INK); kl([[-80, 0], [-80, -60]], INK, 12); kl([[80, 0], [80, -60]], INK, 12); });
-  for (const t of things) if (!t.big && !t.st) drawThing(t); for (const t of things) if (t.big || t.st) drawThing(t);
+  for (const t of things) if (!t.big && !t.st) drawThing(t); const calmOnes = people.filter(p => p.st === 'walk' || p.st === 'run').sort((a, b) => a.y - b.y); for (const p of calmOnes) if (p.y < 706) drawPerson(p); for (const t of things) if (t.big || t.st) drawThing(t); for (const p of calmOnes) if (p.y >= 706) drawPerson(p);
   if (boss.st !== 'none' && boss.st !== 'gone') blorg(); if (act === 'robot') BOYS.forEach(robotBack);
 }
 const glowLine = (x0, y0, x1, y1, c, w) => { for (const [q, n] of [[c + '55', w * 2.4], [c, w * 1.2], ['#fff', w * .5]]) kl([[x0, y0], [x1, y1]], q, n * (1 + sin(clock * 60) * .12)); };
@@ -418,12 +476,12 @@ function cityFront() { // over the boys, under the sparks
   for (const b of beams) glowLine(...b); boss.foes.forEach(drawFoe);
   if (scene?.ball) { const [x, y, r] = scene.ball; ke(x, y, r * 1.5, r * 1.5, '#ffe06655', 0); ke(x, y, r, r, '#fff3a0', 0); ke(x, y, r * .6, r * .6, '#fff', 0); }
 }
-function cityTop() { if (flash > 0 && !calm) { g.globalAlpha = Math.min(1, flash) * .9; g.fillStyle = '#fff'; g.fillRect(cam.x - 100, cam.y - 100, cam.w + 200, cam.h + 200); g.globalAlpha = 1; } }
+function cityTop() { for (const p of people) if (p.st === 'fly' || p.st === 'dizzy') drawPerson(p); if (flash > 0 && !calm) { g.globalAlpha = Math.min(1, flash) * .9; g.fillStyle = '#fff'; g.fillRect(cam.x - 100, cam.y - 100, cam.w + 200, cam.h + 200); g.globalAlpha = 1; } }
 const FIRE = ['#fff3a0', '#ffd23f', '#ff9a2b', '#ff6a3d', '#7a6a74'];
 Object.assign(DRAW, {
   chunk: b => { g.rotate(b.r + b.t * b.w * 2.5); g.scale(b.s, b.s); g.beginPath(); g.moveTo(-15, -10); g.lineTo(10, -14); g.lineTo(16, 8); g.lineTo(-8, 13); g.closePath(); g.fillStyle = b.c; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); },
   glass: b => { g.rotate(b.r + b.t * 9); g.scale(b.s, b.s); g.beginPath(); g.moveTo(-9, 7); g.lineTo(1, -12); g.lineTo(9, 6); g.closePath(); g.fillStyle = '#d6f1fb'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#58b4de'; g.stroke(); },
-  dust: b => { g.globalAlpha *= .62; g.fillStyle = '#d3c6b8'; g.beginPath(); g.arc(0, 0, (13 + b.t * 34) * b.s, 0, 7); g.fill(); },
+  dust: b => { g.globalAlpha *= .5; g.fillStyle = '#d3c6b8'; g.beginPath(); g.arc(0, 0, (13 + b.t * 34) * b.s, 0, 7); g.fill(); },
   fire: b => { const k = b.t / b.life; g.fillStyle = FIRE[Math.min(4, Math.floor(k * 5))]; g.beginPath(); g.arc(0, 0, 25 * b.s * (k < .35 ? .5 + k * 2 : 1.35 - k * .8), 0, 7); g.fill(); },
   ring: b => { const k = b.t / b.life; g.lineWidth = 16 * (1 - k) + 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, b.R * (.25 + .75 * Math.sqrt(k)), 0, 7); g.stroke(); },
   word: b => { const k = Math.min(1, b.t * 8), q = b.s * (k < 1 ? k * 1.3 : 1 + .3 * Math.max(0, 1 - (b.t - .125) * 8)); g.rotate(b.r); g.scale(q, q); g.font = '700 76px Gaegu,"Comic Sans MS",cursive'; g.textAlign = 'center'; g.lineWidth = 17; g.strokeStyle = INK; g.strokeText(b.say, 0, 0); g.fillStyle = '#ffe066'; g.fillText(b.say, 0, 0); },
@@ -440,10 +498,10 @@ function checkCity(bad, run) {
     builds = []; place = 'city'; $('#place').innerHTML = ''; go('hang', 'city'); let t = 0;
     const list = POWERS.filter(n => n !== 'robot'), used = new Set(); if (list.some(n => n !== 'hang' && CA[n].at && have(n))) bad.push('powers are unlocked too early');
     while (!have('robot') && t < 1500) { const best = POWERS.filter(n => have(n) && n !== 'robot'), n = best.find(x => !used.has(x)) ?? best.at(-1); if (n !== act && (used.size < best.length || t % 40 < .05)) go(n); if (!used.has(n)) used.add(n); const b = builds.filter(b => !b.st && !b.down).sort((a, c) => Math.abs(a.x - midX()) - Math.abs(c.x - midX()))[0]; mouse.down = true; for (let i = 0; i < 60; i++) { if (b) point(b.x + b.w / 2 + sin(i) * b.w * .4, GY - b.h * (i % 20) / 22); tick(.033); t += .033; } }
-    if (!have('robot')) bad.push('the robots never unlocked'); checkCity.town = Math.round(t); for (const n of list) { go(n); const was = done; const left = builds.some(b => !b.st && !b.down); for (let i = 0; i < 90; i++) { const b = builds.find(b => !b.st && !b.down); if (b) point(b.x + b.w / 2, GY - b.h / 2); tick(.033); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing in the city'); void was; void left; }
+    if (!have('robot')) bad.push('the robots never unlocked'); checkCity.town = Math.round(t); if (!flung) bad.push('nobody flew out of a building'); for (const n of list) { go(n); const was = done; const left = builds.some(b => !b.st && !b.down); for (let i = 0; i < 90; i++) { const b = builds.find(b => !b.st && !b.down); if (b) point(b.x + b.w / 2, GY - b.h / 2); tick(.033); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing in the city'); void was; void left; }
     go('robot'); t = 0; while (boss.st !== 'gone' && t < 400) { const f = boss.foes[0]; if (boss.st === 'none') point(midX() + cam.w * .4, 300); else if (f && t % 2 < 1) point(f.x, f.y); else point(boss.x, 100); tick(.033); t += .033; if (boss.team >= 100) teamBlast(); }
     checkCity.boss = Math.round(t); if (boss.st !== 'gone') bad.push('King Blorg could not be beaten'); for (let i = 0; i < 160; i++) tick(.033); if (boss.st !== 'gone') bad.push('King Blorg came back'); if ($('#end').hidden) bad.push('no winning message'); else $('#again').click(); if (builds.some(b => b.st) || pct()) bad.push('the new city is not new');
-    mouse.down = false; moving = false; place = 'street'; $('#place').innerHTML = ''; go('hang', 'street'); if (document.body.classList.contains('city')) bad.push('stuck in the city');
+    if (people.length > 60 || people.some(p => !Number.isFinite(p.x + p.z + p.r))) bad.push('the people got lost'); mouse.down = false; moving = false; place = 'street'; $('#place').innerHTML = ''; go('hang', 'street'); if (document.body.classList.contains('city')) bad.push('stuck in the city');
   } catch (e) { bad.push('city: ' + e.message + ' ' + (e.stack ?? '').split('\n')[1]); }
   save = real; if (keepWas === null) localStorage.removeItem('boys-city'); else localStorage.setItem('boys-city', keepWas); console.log('town seconds', checkCity.town, 'boss seconds', checkCity.boss);
 }
