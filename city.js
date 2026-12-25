@@ -3,6 +3,7 @@
 const GY = 606, TOWN = 9000, ALL = 13200, LAIR = 11100; // ground line, end of town, end of downtown, where the monster waits
 const cityCv = $('#city'), cg = cityCv.getContext('2d');
 let K = cg; // whichever canvas is being drawn on
+let size = 0; // 0 is the town. The bigger sizes live in sizes.js
 
 /* ---------- canvas drawing helpers, same pencil look ---------- */
 const kept = new Map(), pathOf = d => { let p = kept.get(d); if (!p) kept.set(d, p = new Path2D(d)); return p; };
@@ -55,8 +56,8 @@ function block(x, w, h, [sign, roof], down) {
   return b;
 }
 function paint(b) { // the front of a building is a picture of its own, so a bite can be taken out of it
-  const c = document.createElement('canvas'), w = b.w, h = b.h; c.width = Math.ceil((w + EDGE * 2) * FS); c.height = Math.ceil((h + ROOF) * FS); b.face = c; b.ctx = c.getContext('2d');
-  const was = K; K = b.ctx; K.setTransform(FS, 0, 0, FS, EDGE * FS, ROOF * FS); K.lineCap = K.lineJoin = 'round';
+  const c = document.createElement('canvas'), w = b.w, h = b.h, q = b.fs ?? FS; c.width = Math.ceil((w + EDGE * 2) * q); c.height = Math.ceil((h + ROOF) * q); b.face = c; b.ctx = c.getContext('2d');
+  const was = K; K = b.ctx; K.setTransform(q, 0, 0, q, EDGE * q, ROOF * q); K.lineCap = K.lineJoin = 'round';
   ROOFS[b.roof](w); kr(0, 0, w, h, b.c, 4, 7); K.fillStyle = '#3b2a2e1c'; K.fillRect(w - 26, 4, 22, h - 8);
   for (let i = 0; i < w * h / 9000; i++) { const x = rand(14, w - 60), y = rand(90, h - 150); kl([[x, y], [x + 22, y]], '#3b2a2e22', 5); }
   kr(-14, -14, w + 28, 26, '#fffdf6', 6, 6);
@@ -97,7 +98,7 @@ function add(k, x, y) { const [w, h, wt] = THING[k]; things.push({ k, x, y, w, h
 /* ---------- breaking things ---------- */
 Object.assign(KIND, { chunk: [2.2, 330, -520, 1300], glass: [1.1, 300, -300, 1200], dust: [1.5, 110, -60], fire: [.62, 170, -90], ring: [.45, 0, 0], word: [1, 0, -70], slime: [.9, 300, -380, 1200], star: [1.4, 260, -160], feathers: [2.4, 260, -120, 90], conf: [4, 200, -500, 260] });
 let words = 0, slow = 0, flash = 0, lastNews = '';
-const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
+const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; if (size) x = clamp(x, cam.x + cam.w * .2, cam.x + cam.w * .8); air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
 function boom(x, y, r, loudness = r / 160) {
   scare(x);
   air('ring', x, y, { R: r * 1.5 }); const n = clamp(Math.round(r / 13), 3, 15);
@@ -112,17 +113,17 @@ function hit(x, y, r, pow) { // everything inside the circle gets hurt
   for (const t of things) if (t.st === 0 && Math.hypot(clamp(x, t.x - t.w / 2, t.x + t.w / 2) - x, clamp(y, t.y - t.h, t.y) - y) < r) { launch(t, x, pow); got = true; }
   return hitBoss(x, y, r, pow) || got;
 }
-function score(v, x) { if (x > TOWN) return; done += v; const p = Math.min(100, done / total * 100); if (p <= save.best) return; const was = save.best, fresh = POWERS.filter(n => CA[n].at > was && CA[n].at <= p); save.best = p; if (fresh.length) unlock(fresh.at(-1)); else if (Math.floor(p) > Math.floor(was)) keep(); }
+function score(v, x) { if (size) { S.done += v; return; } if (x > TOWN) return; done += v; const p = Math.min(100, done / total * 100); if (p <= save.best) return; const was = save.best, fresh = POWERS.filter(n => CA[n].at > was && CA[n].at <= p); save.best = p; if (fresh.length) unlock(fresh.at(-1)); else if (Math.floor(p) > Math.floor(was)) keep(); }
 const pct = () => Math.min(100, done / total * 100);
 function hurt(b, x, y, r, pow, from) {
-  const c = b.ctx, top = GY - b.h, n = 11, q = Math.min(150, r * .68) * rand(.85, 1.15); b.shake = .22; b.holes++;
+  const c = b.ctx, top = GY - b.h, n = 11, q = Math.min(size ? 330 : 150, r * .68) * rand(.85, 1.15); b.shake = .22; b.holes++;
   c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * PI * 2, k = q * rand(.72, 1.12); c.lineTo(x - b.x + cos(a) * k, y - top + sin(a) * k); } c.closePath();
   c.globalCompositeOperation = 'source-atop'; c.lineWidth = 15; c.strokeStyle = INK; c.stroke();
   c.lineWidth = 5; for (let i = 0; i < 3; i++) { let a = rand(0, 6.3), cx = x - b.x + cos(a) * q, cy = y - top + sin(a) * q; const p = new Path2D(); p.moveTo(cx, cy); for (let j = 0; j < 3; j++) { a += rand(-.7, .7); cx += cos(a) * q * .4; cy += sin(a) * q * .4; p.lineTo(cx, cy); } c.stroke(p); }
   c.globalCompositeOperation = 'destination-out'; c.fill(); c.globalCompositeOperation = 'source-over';
   let g = 0; for (const p of b.win) if (p.ok && Math.hypot(b.x + p.x + 24 - x, top + p.y + 30 - y) < r * 1.25) { p.ok = false; g++; if (Math.hypot(b.x + p.x + 24 - x, top + p.y + 30 - y) > q) { const was = K; K = c; c.globalCompositeOperation = 'source-atop'; kr(p.x + 3, p.y + 3, 42, 54, '#3a3145', 0, 0); at(p.x, p.y, 0, 1, () => kp('M4 4L20 4L10 24L4 20ZM44 4V26L34 14ZM4 56L4 40L18 56ZM44 56L28 56L42 42Z', '#d6f1fb', 0)); c.globalCompositeOperation = 'source-over'; K = was; } for (let i = 0; i < 4; i++) air('glass', b.x + p.x + rand(0, 48), top + p.y + rand(0, 60)); }
   if (g) note(rand(1900, 2600), 900, .09, 'triangle', .05);
-  for (let i = 0; i < clamp(r / 26, 2, 7); i++) air('chunk', x + rand(-q, q) * .6, y + rand(-q, q) * .6, { c: Math.random() < .7 ? b.c : '#fffdf6', floor: rand(650, 830), s: rand(.7, 1.2) * clamp(r / 90, .7, 2) });
+  for (let i = 0; i < clamp(r / 26, 2, 7); i++) air('chunk', x + rand(-q, q) * .6, y + rand(-q, q) * .6, { c: Math.random() < .7 ? b.c : '#fffdf6', floor: rand(650, 830), s: rand(.7, 1.2) * clamp(r / 90, .7, size ? 4 : 2) });
   scare(x); if (Math.random() < Math.min(.12, pow * .008)) fling(b, x, y, .8);
   const v = Math.min(pow, b.hp); b.hp -= v; score(v, b.x); if (b.hp <= .01) collapse(b, from < b.x + b.w / 2 ? 1 : -1);
 }
@@ -176,6 +177,7 @@ function movePeople(dt) {
   people = people.filter(p => p.st === 'fly' || p.st === 'dizzy' || (p.x > cam.x - 260 && p.x < cam.x + cam.w + 260));
 }
 function drawPerson(p) {
+  if (size) return tinyPerson(p);
   const run = p.st === 'run', fly = p.st === 'fly', walk = p.st === 'walk', panic = run || fly, s = p.t * (run ? 24 : 7) * p.pace, k = run ? 17 : walk ? 9 : 0, seat = p.ride === 'toilet' || p.ride === 'chair' || p.ride === 'bath';
   if (p.x < cam.x - 300 || p.x > cam.x + cam.w + 300) return; ke(p.x, p.y, clamp(26 - p.z / 40, 8, 26), 6, '#1a102433', 0);
   at(p.x, p.y - p.z, 0, 1.12, () => {
@@ -200,7 +202,7 @@ function drawPerson(p) {
 }
 
 /* ---------- flying attacks. Each goes from the boy to where you point ---------- */
-let shots = [], beams = [], gun = 0, turn = 0;
+let shots = [], beams = [], turn = 0;
 const fistAt = (b, k = 1) => { const s = scaleOf(b); return [b.x + b.dir * 40 * s * k, b.y - b.h - b.seat - 72 * s]; };
 function shot(k, b, more = {}) {
   const [x0, y0] = fistAt(b), x1 = mouse.x + (b.i ? 1 : -1) * rand(4, 34), y1 = Math.min(mouse.y + rand(-16, 16), 800);
@@ -267,11 +269,11 @@ power('dino', 48, 'Dino fire', 'Hold to breathe fire. RAAAWR!', { ram: 30, strea
 power('jet', 54, 'Jet bombs', 'Fly over the roofs and drop bombs', { fx: ACTS.jet.fx, rate: .3, fire: b => { const x1 = b.x + rand(-50, 50), y1 = Math.max(b.y + 40, roofAt(x1) + 70); shot('bomb', b, { x0: b.x, y0: b.y, x1, y1: Math.min(y1, 730), d: clamp((y1 - b.y) / 1500, .15, .7), fall: true, r: 152, pow: 17 }); }, sfx: () => note(1100, 300, .3, 'sine', .06) });
 power('games', 60, 'Block drop', 'Giant blocks fall out of the game', { off: 120, pose: (b, t) => ({ ...roam(b, t), hl: [78, 170 + sin(t * 17) * 2], hr: [122, 170 + cos(t * 19) * 2], hold: [100, 170], mouth: 'grit' }), rate: .44, fire: b => shot('block', b, sky(b, { d: .55 + b.i * .14, r: 172, pow: 19 })), sfx: () => { note(660, 660, .07); setTimeout(() => note(880, 880, .09), 70); } });
 power('hero', 66, 'Laser eyes', 'Fly, and hold to melt walls', { stream: (b, dt) => { const s = scaleOf(b), x = b.x + b.dir * 10, y = b.y - b.p.up * s - 116 * s, c = ['#ff4d3d', '#3fc3ff'][b.i]; beams.push([x - 24, y, mouse.x, mouse.y, c, 11], [x + 24, y, mouse.x, mouse.y, c, 11]); b.kick = .5; if (Math.random() < .5) air('fire', mouse.x + rand(-20, 20), mouse.y + rand(-20, 20)); if (b.beat) hit(mouse.x, mouse.y, 92, 5.4); }, sfx: () => note(1500, 1100, .12, 'sawtooth', .03) });
-power('bath', 72, 'Bath tsunami', 'A giant wave with a giant duck', { swim: true, pf: TUBCAR, ram: 20, off: 150, fast: 800, rate: 1.25, pose: (b, t) => ({ up: 12 + sin(t * 9 + b.i) * 3, rot: 4, eyes: 'happy', mouth: 'open', hl: [50, 118 + sin(t * 7) * 18], hr: [150, 118 - sin(t * 7) * 18] }), fire: b => { if (b.i) return; const dir = mouse.x < midX() ? -1 : 1; shots.push({ k: 'tide', dir, x0: midX() - dir * 500, x: midX(), y: GY, t: 0, next: 0, pow: 7 }); word('SPLOOOSH!', midX(), 300, 1.5); }, sfx: () => bang(1, 1.4) });
+power('bath', 72, 'Bath tsunami', 'A giant wave with a giant duck', { swim: true, pf: TUBCAR, ram: 20, off: 150, fast: 800, rate: 1.25, pose: (b, t) => ({ up: 12 + sin(t * 9 + b.i) * 3, rot: 4, eyes: 'happy', mouth: 'open', hl: [50, 118 + sin(t * 7) * 18], hr: [150, 118 - sin(t * 7) * 18] }), fire: b => { if (b.i && !duo()) return; const dir = mouse.x < midX() ? -1 : 1; shots.push({ k: 'tide', dir, x0: midX() - dir * 500, x: midX(), y: GY, t: 0, next: 0, pow: 7 }); word('SPLOOOSH!', midX(), 300, 1.5); }, sfx: () => bang(1, 1.4) });
 power('fart', 78, 'Mega fart', 'Wait for it...', { rate: .7, fire: b => shot('gas', b, { d: .45, wait: .3, r: 235, pow: 40 }), sfx: () => { note(130, 55, .5, 'sawtooth', .13); note(97, 48, .5, 'square', .06); } });
 power('robot', 85, 'GIANT ROBOTS', 'Climb in. Something is waiting downtown', { ...off, icon: ['-6 -16 212 180', ROBOICON], mech: true, fly: false, off: 520, top: 330, lines: ['I am HUGE!', 'Stomp stomp stomp!', 'Robot power!', 'The buildings look tiny!'], fast: 1050, rate: .22, hold: null,
   pose: (b, t) => ({ fl: [94, 209], fr: [106, 209], hl: [66, 172 + sin(t * 5) * 4], hr: [134, 172 - sin(t * 5) * 4], eyes: b.ouch > 0 ? 'strain' : 'open', mouth: b.ouch > 0 ? 'grit' : b.kick > .2 ? 'big' : 'smile' }),
-  fire: b => { if (b.i !== turn % 2 || boss.off > 0) return; const arm = b.arm = 1 - (b.arm ?? 0); b.punch[arm] = 1; const x0 = b.x + b.dir * (arm ? 250 : -200), y0 = b.y - 760; shot('rfist', b, { x0, y0, speed: 3400, r: 205, pow: 46, arc: rand(-40, 90) }); }, sfx: () => { turn++; note(190, 60, .18, 'sawtooth', .07); } });
+  fire: b => { if (!duo() && b.i !== turn % 2 || boss.off > 0) return; const arm = b.arm = 1 - (b.arm ?? 0); b.punch[arm] = 1; const x0 = b.x + b.dir * (arm ? 250 : -200), y0 = b.y - 760; shot('rfist', b, { x0, y0, speed: 3400, r: 205, pow: 46, arc: rand(-40, 90) }); }, sfx: () => { turn++; note(190, 60, .18, 'sawtooth', .07); } });
 const POWERS = Object.keys(CA).sort((a, b) => CA[a].at - CA[b].at), have = n => CA[n].at <= save.best;
 
 /* ---------- the giant robots ---------- */
@@ -342,6 +344,7 @@ function blorg() {
   K.restore();
 }
 function hitBoss(x, y, r, pow) {
+  if (size) return sizeHit(x, y, r, pow);
   const B = boss; let got = false;
   for (const f of B.foes) if (!f.dead && Math.hypot(f.x - x, f.y - y) < r + f.r) { f.dead = got = true; B.team += 9; boom(f.x, f.y, 110); for (let i = 0; i < 8; i++) air('slime', f.x, f.y); word(pick(['POP!', 'SPLAT!', 'GOT IT!']), f.x, f.y - 60, 1.3); }
   if (B.st !== 'fight' || scene || ((x - B.x) / (390 * B.k + r * .5)) ** 2 + ((y - 170) / (640 + r * .5)) ** 2 > 1) return got;
@@ -395,12 +398,7 @@ function sceneTick(dt) {
   if (t > 1.9) { const k = clamp((t - 2) / 2.4, 0, 1); B.up = k * k * 1500 + k * 500; B.fx = sin(k * 3) * 300; B.spin = k * 16; B.fly = k * .985; if (now(2.4)) note(300, 2600, 2, 'sine', .1); }
   if (now(4.4)) { B.st = 'gone'; for (let i = 0; i < 9; i++) air('star', bx + 40, -700, { s: 4 }); note(2600, 2600, .6, 'triangle', .1); tell('Ping! He is a star now.'); }
   if (t > 5 && t < 9 && Math.random() < .8) for (let i = 0; i < 3; i++) air('conf', rand(cam.x, cam.x + cam.w), cam.y - 20, { c: pick(['#e0453a', '#f8d12f', '#2f9be0', '#5dbb63', '#ff8ac0', '#8a53d6']), s: cam.w / 900, vy: rand(100, 300) });
-  if (now(5)) { tune([523, 523, 523, 659, 784, 659, 784, 1047]); BOYS.forEach(b => { b.say = ['WE DID IT!', 4]; }); } if (now(6.2)) win(); if (t > 9) scene = null;
-}
-function win() {
-  save.won = true; keep(); const d = $('#end'), s = Math.round(clock - boss.start), gone = builds.filter(b => b.st).length;
-  d.innerHTML = `<h2>You beat King Blorg!</h2><p>It took ${Math.floor(s / 60) ? Math.floor(s / 60) + ' min ' : ''}${s % 60} seconds. The city is safe...<br>except for the ${gone} building${gone === 1 ? '' : 's'} YOU knocked down.</p><button id="again">Build a new city</button><button id="stay">Keep smashing</button>`; d.hidden = false;
-  $('#again').onclick = () => { d.hidden = true; scene = null; makeCity(); shots = []; bits = []; BOYS.forEach((b, i) => { b.x = 700 + i * 200; b.drop = 0; }); cam.w = 0; go('hang', 'city'); tell('A brand new city. Oh dear.'); }; $('#stay').onclick = () => { d.hidden = true; }; $('#again').focus();
+  if (now(5)) { tune([523, 523, 523, 659, 784, 659, 784, 1047]); BOYS.forEach(b => { b.say = ['WE DID IT!', 4]; }); } if (now(6.6)) { save.won = true; keep(); scene = null; boss.st = 'gone'; startSize(1, true); }
 }
 let cardT;
 function unlock(n) { const a = CA[n], c = $('#card'); keep(); menu(); const b = $(`#acts [data-act=${n}]`); b.classList.add('new'); b.scrollIntoView({ inline: 'center', block: 'nearest' }); c.innerHTML = `${icon(a)}<span>NEW POWER!<strong>${a.name}</strong>${a.how}</span>`; c.hidden = true; void c.offsetWidth; c.hidden = false; c.onclick = () => { c.hidden = true; go(n); }; clearTimeout(cardT); cardT = setTimeout(() => { c.hidden = true; }, n === 'robot' ? 30000 : 5500); tune(n === 'robot' ? [392, 392, 523, 659, 784, 1047] : [523, 659, 784]); }
@@ -409,30 +407,34 @@ function unlock(n) { const a = CA[n], c = $('#card'); keep(); menu(); const b = 
 const wide = () => place === 'city' ? act === 'robot' ? ALL : TOWN : 1600;
 const toCity = () => go(CA[act] && have(act) && act !== 'robot' ? act : 'hang', 'city');
 function muteIcon() { $('#mute').innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true">${P('M3 10H9L16 4V24L9 18H3Z', INK, '')}${save.quiet ? L('M20 10L27 18M27 10L20 18', '#e0453a', 3) : L('M20 9Q24 14 20 19M23 5Q30 14 23 23', INK, 3)}</svg>`; $('#mute').setAttribute('aria-label', save.quiet ? 'Turn sound on' : 'Turn sound off'); }
-$('#mute').onclick = () => { save.quiet = !save.quiet; keep(); wakeSound(); muteIcon(); }; $('#team').onclick = teamBlast; muteIcon();
+$('#mute').onclick = () => { save.quiet = !save.quiet; keep(); wakeSound(); muteIcon(); }; muteIcon();
 function arrive(from) { // the place has just changed
-  const city = place === 'city'; document.body.classList.toggle('city', city); $('#smash').hidden = city; $('#wow').hidden = city; $('#mute').hidden = !city; $('#card').hidden = $('#end').hidden = true; mouse.down = mouse.tapped = false; mouse.until = 0; svg.setAttribute('aria-label', city ? 'Yayan and Miyaz in the city. They smash what you point at.' : 'Yayan and Miyaz playing. They follow your mouse.');
+  if (size) leaveSize();
+  const city = place === 'city'; document.body.classList.toggle('city', city); $('#smash').hidden = city; $('#wow').hidden = city; $('#mute').hidden = $('#two').hidden = $('#map').hidden = !city; $('#card').hidden = $('#end').hidden = true; mouse.down = mouse.tapped = false; mouse.until = 0; svg.setAttribute('aria-label', city ? 'Yayan and Miyaz in the city. They smash what you point at.' : 'Yayan and Miyaz playing. They follow your mouse.');
   shots = []; beams = []; people = []; scene = null; slow = flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
-  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); mouse.sx = VW * .5; tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#acts').hidden = $('#team').hidden = true; $('#acts').hidden = false; }
+  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); middle(); tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#team').hidden = $('#trays').hidden = true; $('#acts').hidden = false; }
   nowRobot = false;
 }
 let nowRobot = false, navY = 0;
 function cityCam(asp, bar) {
+  if (size) return sizeCam(asp, bar);
   const robot = act === 'robot', first = !cam.w, want0 = fighting() ? Math.max(bar, 84 / VH) : bar; navY = first ? want0 : navY + (want0 - navY) * .08;
   const tall = 810 / (1 - want0 * .8), want = robot ? Math.max(2160, tall * (fighting() ? 2.85 : 2.4) * asp) : Math.max(VW >= 700 ? 1250 : 1000, tall * 1.42 * asp);
   const w = first ? want : cam.w + (want - cam.w) * .05, mid = midX(), c = first ? mid - w / 2 : cam.x + (cam.w - w) / 2, goal = fighting() || scene?.k === 'finish' ? boss.x - w / 2 : clamp(c, mid - w * .68, mid - w * .32); cam.w = w; cam.h = w / asp; cam.x = clamp(c + (goal - c) * (first ? 1 : .12), 0, Math.max(0, wide() - w)); cam.y = frame(cam.h, navY, .8, robot ? 2700 : 1500);
 }
-function cityTime(dt) { if (slow > 0) { slow -= dt; return dt * .3; } return dt; }
-let beat = 0;
+function cityTime(dt) { if (!$('#sizes').hidden) return 0; if (slow > 0) { slow -= dt; return dt * .3; } return dt; }
+let beat = 0, guns = [0, 0];
 function cityTick(dt) {
   const a = A(), robot = !!a.mech; if (robot !== nowRobot) { nowRobot = robot; shots = []; if (robot) { scene = { k: 'drop', t: 0 }; $('#card').hidden = true; BOYS.forEach(b => { b.drop = 3000; b.speed = 0; }); note(1200, 80, 1, 'sine', .12); } }
   beams = []; for (const b of BOYS) { b.seat = robot ? SEAT + b.drop + steps(b).bob : 0; b.punch = b.punch.map(p => Math.max(0, p - dt * 3.6)); b.ouch = Math.max(0, b.ouch - dt); }
   if (scene) sceneTick(dt); bossTick(dt); beat -= dt; const beatNow = beat < 0; if (beatNow) beat = .08; for (const b of BOYS) b.beat = beatNow;
-  gun = Math.max(0, gun - dt); const firing = !scene && $('#end').hidden && (mouse.down || mouse.tapped || clock < mouse.until);
-  if (firing && a.stream) { for (const b of BOYS) a.stream(b, dt); if (gun <= 0) { gun = .1; a.sfx(); } mouse.tapped = false; }
-  else if (firing && a.fire && gun <= 0) { gun = a.rate; mouse.tapped = false; for (const b of BOYS) { b.kick = 1; a.fire(b); } a.sfx(); }
+  (duo() ? BOYS.map(b => [b]) : [BOYS]).forEach((crew, n) => as(crew[0], () => { // one player fires for both boys, two players each fire for one
+    const a = A(), firing = !scene && $('#end').hidden && $('#sizes').hidden && (mouse.down || mouse.tapped || clock < mouse.until); guns[n] = Math.max(0, guns[n] - dt);
+    if (firing && a.stream) { for (const b of crew) a.stream(b, dt); if (guns[n] <= 0) { guns[n] = .1; a.sfx(); } mouse.tapped = false; }
+    else if (firing && a.fire && guns[n] <= 0) { guns[n] = a.rate; mouse.tapped = false; for (const b of crew) { b.kick = 1; a.fire(b); } a.sfx(); }
+  }));
   shots = shots.filter(s => moveShot(s, dt)); beams.length && (shake = Math.max(shake, .05));
-  for (const b of BOYS) if (b.speed > 170 && beatNow) { if (a.ram) for (const t of things) { if (t.st === 0 && Math.abs(t.x - b.x) < t.w / 2 + 70) { launch(t, b.x - b.dir * 60, a.ram * 4); boom(t.x, t.y - 60, 70); } } else if (robot && !scene && !b.drop) { const n = Math.floor(b.phase / 210 / PI + .5); if (n !== b.stepped) { b.stepped = n; shake = Math.max(shake, .22); bang(.7, .3); for (let i = 0; i < 4; i++) air('dust', b.x + rand(-180, 180), 744, { s: 2.6 }); hit(b.x + b.dir * 90, GY - 90, 170, 26); } } }
+  for (const b of BOYS) if (b.speed > 170 && beatNow) { const a = as(b, A); if (a.ram) for (const t of things) { if (t.st === 0 && Math.abs(t.x - b.x) < t.w / 2 + 70) { launch(t, b.x - b.dir * 60, a.ram * 4); boom(t.x, t.y - 60, 70); } } else if (robot && !scene && !b.drop) { const n = Math.floor(b.phase / 210 / PI + .5); if (n !== b.stepped) { b.stepped = n; shake = Math.max(shake, .22); bang(.7, .3); for (let i = 0; i < 4; i++) air('dust', b.x + rand(-180, 180), 744, { s: 2.6 }); hit(b.x + b.dir * 90, GY - 90, 170, 26); } } }
   for (const b of builds) { b.shake = Math.max(0, b.shake - dt); if (b.st === 1) crumble(b, dt); else if (!b.st && b.hp < b.max * .45 && Math.random() < .05 && b.x > cam.x - 300 && b.x < cam.x + cam.w) air('dust', b.x + rand(20, b.w - 20), GY - b.h * rand(.3, 1), { s: 1.4, vy: -90 }); }
   for (const t of things) if (t.st === 1) flyThing(t, dt); else if (t.st === 2 && t.big && t.x > cam.x && t.x < cam.x + cam.w && Math.random() < .03) air('dust', t.x, t.y - 60, { s: 1, vy: -110 });
   for (const d of decals) if (d.k === 'water') { d.t += dt; if (d.t < 9 && d.x > cam.x && d.x < cam.x + cam.w) for (let i = 0; i < 2; i++) air('drop', d.x + rand(-8, 8), d.y - 10, { vx: rand(-90, 90), vy: rand(-760, -560), s: 1.5 }); } if (decals.length > 70) decals.shift();
@@ -440,10 +442,10 @@ function cityTick(dt) {
 }
 const put = (e, k, v) => { if (e[k] !== v) e[k] = v; }, wide100 = (e, v) => { const s = Math.round(v) + '%'; if (e.style.width !== s) e.style.width = s; };
 function hud() {
-  const f = fighting(), p = pct(), next = POWERS.find(n => !have(n)), w = $('#wreck'); put($('#wreck'), 'hidden', f); put($('#foe'), 'hidden', !f); put($('#robo'), 'hidden', !f); put($('#acts'), 'hidden', f || scene?.k === 'finish'); wide100(w.firstChild, p); put(w.lastChild, 'textContent', `City smashed: ${Math.floor(p)}%`);
+  const f = fighting(), p = pct(), next = POWERS.find(n => !have(n)), w = $('#wreck'); put($('#wreck'), 'hidden', f); put($('#foe'), 'hidden', !f); put($('#robo'), 'hidden', !f); const away = f || scene?.k === 'finish'; put($('#acts'), 'hidden', away || duo()); put($('#trays'), 'hidden', away || !duo()); wide100(w.firstChild, p); put(w.lastChild, 'textContent', `City smashed: ${Math.floor(p)}%`);
   put($('#tip'), 'textContent', f ? '' : next ? `Next power at ${CA[next].at}%` : boss.st === 'gone' ? 'City champions!' : act === 'robot' ? 'Walk right to find the monster' : 'Tap GIANT ROBOTS and go downtown!');
   const t = $('#team'); put(t, 'hidden', !f || boss.st === 'rise' || !!scene); if (!f) return;
-  wide100($('#foe').firstChild, boss.hp / BLORG * 100); wide100($('#robo').firstChild, boss.power * 10); const full = boss.team >= 100; wide100(t.firstChild, boss.team); put(t, 'disabled', !full); if (t.classList.contains('full') !== full) t.classList.toggle('full', full); put(t.lastChild, 'textContent', full ? 'TEAM BLAST!' : 'Punch to fill the TEAM BLAST');
+  put($('#foe').lastChild, 'textContent', 'KING BLORG'); wide100($('#foe').firstChild, boss.hp / BLORG * 100); wide100($('#robo').firstChild, boss.power * 10); const full = boss.team >= 100; wide100(t.firstChild, boss.team); put(t, 'disabled', !full); if (t.classList.contains('full') !== full) t.classList.toggle('full', full); put(t.lastChild, 'textContent', full ? 'TEAM BLAST!' : 'Punch to fill the TEAM BLAST');
 }
 const mix = (a, b, k) => `rgb(${[1, 3, 5].map(i => { const n = parseInt(a.slice(i, i + 2), 16); return Math.round(n + (parseInt(b.slice(i, i + 2), 16) - n) * k); })})`;
 function drawBuilding(b) {
@@ -451,7 +453,7 @@ function drawBuilding(b) {
   if (b.st === 2) { at(b.x, GY + 6, 0, 1, () => { ke(b.w / 2, 0, b.w * .62, 30, '#6b6470', 0); for (const p of b.pile) at(p.x, p.y, p.r, 1, () => kr(-p.w / 2, -p.h / 2, p.w, p.h, p.c, 4, 5)); }); return; }
   K.save(); if (b.st === 1) { const k = b.t / (b.topple ? 1.5 : 1.15); if (b.topple) { const px = b.dir > 0 ? b.x + b.w : b.x; K.translate(px, GY); K.rotate(b.dir * 1.5 * k ** 2.6); K.translate(-px, -GY); } else { K.beginPath(); K.rect(b.x - 300, top - 300, b.w + 600, b.h + 300); K.clip(); K.translate(sin(clock * 70) * 7, b.h * k * k); K.translate(b.x + b.w / 2, GY); K.rotate(b.dir * .1 * k); K.translate(-b.x - b.w / 2, -GY); } } else if (b.shake > 0 && !calm) K.translate(sin(clock * 80) * b.shake * 26, 0);
   if (b.holes) { kr(b.x + 7, top + 7, b.w - 14, b.h - 7, '#3a3145', 0, 0); K.fillStyle = '#6a5a74'; for (let y = 92; y < b.h; y += 92) K.fillRect(b.x + 7, top + y, b.w - 14, 10); for (const [x, y, w, h, c] of b.stuff) { K.fillStyle = c; K.fillRect(b.x + x, top + y - h, w, h); } }
-  K.drawImage(b.face, b.x - EDGE, top - ROOF, b.face.width / FS, b.face.height / FS); K.restore();
+  K.drawImage(b.face, b.x - EDGE, top - ROOF, b.face.width / (b.fs ?? FS), b.face.height / (b.fs ?? FS)); K.restore();
 }
 function drawThing(t) { if (t.x > cam.x + cam.w + 300 || t.x < cam.x - 300 || (t.st === 2 && !t.big)) return; if (t.st === 1) ke(t.x, t.y, t.w * .4, 12, '#1a102433', 0); at(t.x, t.y - t.z - (t.st ? t.h / 2 : 0) * (t.st === 2 ? .55 : 1), t.r, 1, () => { if (t.st) K.translate(0, t.h / 2); if (t.st === 2) K.scale(1, .62); K.scale(t.dir, 1); if (t.k === 'bus' || t.k === 'truck' || t.k === 'taxi') K.scale(t.dir, 1); THING[t.k][3](t.st === 2 ? { ...t, c: '#6b6470' } : t); }); }
 function cityBack() {
@@ -471,19 +473,20 @@ function cityBack() {
 }
 const glowLine = (x0, y0, x1, y1, c, w) => { for (const [q, n] of [[c + '55', w * 2.4], [c, w * 1.2], ['#fff', w * .5]]) kl([[x0, y0], [x1, y1]], q, n * (1 + sin(clock * 60) * .12)); };
 function cityFront() { // over the boys, under the sparks
+  if (size) return sizeDraw();
   cityBack(); K = g; if (act === 'robot') BOYS.forEach(robotFront);
   for (const s of shots) if (s.k === 'tide') at(s.x, GY + 60, 0, s.dir, () => { const y = sin(clock * 9) * 12; K.globalAlpha = .93; kp('M-460 40Q-300 -120 -160 -330Q-60 -520 110 -500Q210 -480 200 -400Q130 -430 90 -350Q60 -240 180 40Z', '#4db4e6', 9); kp('M-330 40Q-200 -90 -100 -270Q-40 -400 60 -420Q0 -300 20 40Z', '#8fd6f5', 0); for (const [a, b, r] of [[110, -492, 34], [160, -470, 30], [196, -424, 28], [60, -488, 28], [186, -384, 22], [140, 20, 44], [200, 34, 34]]) ke(a, b, r, r, '#fff', 0); at(-90, -430 + y, .1, 1.8, () => { kp('M-34 8Q-40 40 0 40T38 8Q24 18 8 10Q-10 0 -34 8Z', '#f8d12f', 4); ke(12, -8, 21, 21, '#f8d12f', 4); kp('M30 -8L50 -4L31 4Z', '#ff8a2b', 3); ke(18, -13, 4, 4, INK, 0); }); });
     else if (s.k !== 'quake' && s.t <= s.d + 2) at(s.x, s.y, 0, 1, () => SHOT[s.k](s));
   for (const b of beams) glowLine(...b); boss.foes.forEach(drawFoe);
   if (scene?.ball) { const [x, y, r] = scene.ball; ke(x, y, r * 1.5, r * 1.5, '#ffe06655', 0); ke(x, y, r, r, '#fff3a0', 0); ke(x, y, r * .6, r * .6, '#fff', 0); }
 }
-function cityTop() { for (const p of people) if (p.st === 'fly' || p.st === 'dizzy') drawPerson(p); if (flash > 0 && !calm) { g.globalAlpha = Math.min(1, flash) * .9; g.fillStyle = '#fff'; g.fillRect(cam.x - 100, cam.y - 100, cam.w + 200, cam.h + 200); g.globalAlpha = 1; } }
+function cityTop() { if (size) return sizeTop(); for (const p of people) if (p.st === 'fly' || p.st === 'dizzy') drawPerson(p); if (flash > 0 && !calm) { g.globalAlpha = Math.min(1, flash) * .9; g.fillStyle = '#fff'; g.fillRect(cam.x - 100, cam.y - 100, cam.w + 200, cam.h + 200); g.globalAlpha = 1; } }
 const FIRE = ['#fff3a0', '#ffd23f', '#ff9a2b', '#ff6a3d', '#7a6a74'];
 Object.assign(DRAW, {
   chunk: b => { g.rotate(b.r + b.t * b.w * 2.5); g.scale(b.s, b.s); g.beginPath(); g.moveTo(-15, -10); g.lineTo(10, -14); g.lineTo(16, 8); g.lineTo(-8, 13); g.closePath(); g.fillStyle = b.c; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); },
   glass: b => { g.rotate(b.r + b.t * 9); g.scale(b.s, b.s); g.beginPath(); g.moveTo(-9, 7); g.lineTo(1, -12); g.lineTo(9, 6); g.closePath(); g.fillStyle = '#d6f1fb'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#58b4de'; g.stroke(); },
-  dust: b => { g.globalAlpha *= .5; g.fillStyle = '#d3c6b8'; g.beginPath(); g.arc(0, 0, (13 + b.t * 34) * b.s, 0, 7); g.fill(); },
-  fire: b => { const k = b.t / b.life; g.fillStyle = FIRE[Math.min(4, Math.floor(k * 5))]; g.beginPath(); g.arc(0, 0, 25 * b.s * (k < .35 ? .5 + k * 2 : 1.35 - k * .8), 0, 7); g.fill(); },
+  dust: b => { if (size) { K = g; glo(0, 0, (22 + b.t * 48) * b.s, '#cdbfb2', .75); return; } g.globalAlpha *= .5; g.fillStyle = '#d3c6b8'; g.beginPath(); g.arc(0, 0, (13 + b.t * 34) * b.s, 0, 7); g.fill(); },
+  fire: b => { const k = b.t / b.life; if (size) { K = g; const r = 44 * b.s * (k < .3 ? .5 + k * 2.4 : 1.4 - k * .6); lit(() => glo(0, 0, r * 1.5, k < .4 ? '#ffb52b' : '#ff5a1f')); if (k < .55) star8(0, 0, r * (1 - k), k < .25 ? '#ffffff' : '#ffe066', b.r); return; } g.fillStyle = FIRE[Math.min(4, Math.floor(k * 5))]; g.beginPath(); g.arc(0, 0, 25 * b.s * (k < .35 ? .5 + k * 2 : 1.35 - k * .8), 0, 7); g.fill(); },
   ring: b => { const k = b.t / b.life; g.lineWidth = 16 * (1 - k) + 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, b.R * (.25 + .75 * Math.sqrt(k)), 0, 7); g.stroke(); },
   word: b => { const k = Math.min(1, b.t * 8), q = b.s * (k < 1 ? k * 1.3 : 1 + .3 * Math.max(0, 1 - (b.t - .125) * 8)); g.rotate(b.r); g.scale(q, q); g.font = '700 76px Gaegu,"Comic Sans MS",cursive'; g.textAlign = 'center'; g.lineWidth = 17; g.strokeStyle = INK; g.strokeText(b.say, 0, 0); g.fillStyle = '#ffe066'; g.fillText(b.say, 0, 0); },
   slime: b => { g.beginPath(); g.arc(0, 0, 11 * b.s, 0, 7); g.fillStyle = '#a6e34a'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); },
@@ -501,7 +504,7 @@ function checkCity(bad, run) {
     while (!have('robot') && t < 1500) { const best = POWERS.filter(n => have(n) && n !== 'robot'), n = best.find(x => !used.has(x)) ?? best.at(-1); if (n !== act && (used.size < best.length || t % 40 < .05)) go(n); if (!used.has(n)) used.add(n); const b = builds.filter(b => !b.st && !b.down).sort((a, c) => Math.abs(a.x - midX()) - Math.abs(c.x - midX()))[0]; mouse.down = true; for (let i = 0; i < 60; i++) { if (b) point(b.x + b.w / 2 + sin(i) * b.w * .4, GY - b.h * (i % 20) / 22); tick(.033); t += .033; } }
     if (!have('robot')) bad.push('the robots never unlocked'); checkCity.town = Math.round(t); if (!flung) bad.push('nobody flew out of a building'); for (const n of list) { go(n); const was = done; const left = builds.some(b => !b.st && !b.down); for (let i = 0; i < 90; i++) { const b = builds.find(b => !b.st && !b.down); if (b) point(b.x + b.w / 2, GY - b.h / 2); tick(.033); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing in the city'); void was; void left; }
     go('robot'); t = 0; while (boss.st !== 'gone' && t < 400) { const f = boss.foes[0]; if (boss.st === 'none') point(midX() + cam.w * .4, 300); else if (f && t % 2 < 1) point(f.x, f.y); else point(boss.x, 100); tick(.033); t += .033; if (boss.team >= 100) teamBlast(); }
-    checkCity.boss = Math.round(t); if (boss.st !== 'gone') bad.push('King Blorg could not be beaten'); for (let i = 0; i < 160; i++) tick(.033); if (boss.st !== 'gone') bad.push('King Blorg came back'); if ($('#end').hidden) bad.push('no winning message'); else $('#again').click(); if (builds.some(b => b.st) || pct()) bad.push('the new city is not new');
+    checkCity.boss = Math.round(t); if (boss.st !== 'gone') bad.push('King Blorg could not be beaten'); for (let i = 0; i < 160; i++) tick(.033); if (size !== 1) bad.push('beating King Blorg did not lead to city size'); startSize(0); if (size || builds.some(b => b.st) || pct()) bad.push('the new town is not new');
     if (people.length > 60 || people.some(p => !Number.isFinite(p.x + p.z + p.r))) bad.push('the people got lost'); mouse.down = false; moving = false; place = 'street'; $('#place').innerHTML = ''; go('hang', 'street'); if (document.body.classList.contains('city')) bad.push('stuck in the city');
   } catch (e) { bad.push('city: ' + e.message + ' ' + (e.stack ?? '').split('\n')[1]); }
   save = real; if (keepWas === null) localStorage.removeItem('boys-city'); else localStorage.setItem('boys-city', keepWas); console.log('town seconds', checkCity.town, 'boss seconds', checkCity.boss);

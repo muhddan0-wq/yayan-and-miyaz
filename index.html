@@ -63,8 +63,33 @@ header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 #end{position:fixed;inset:0;margin:auto;width:min(92vw,560px);height:fit-content;padding:26px;border-radius:30px;background:#fffdf6;border:5px solid #3b2a2e;box-shadow:0 9px 0 #3b2a2e;text-align:center;font-size:24px;animation:popin .4s cubic-bezier(.2,1.6,.4,1)}
 #end h2{margin:0 0 10px;font-size:46px;line-height:1}#end p{margin:0 0 18px}
 #end button{min-height:56px;margin:5px;padding:0 24px;border-radius:28px;border:3px solid #3b2a2e;box-shadow:0 4px 0 #3b2a2e;background:#f7cf2e;font-size:24px}#end button+button{background:#fffdf6}
+#two,#map{font-size:19px;padding:0 15px}
+.big #cast,.big #tags{display:none}
+#trays{position:fixed;inset:auto 0 0;display:flex;justify-content:center;gap:14px;padding:8px 10px calc(10px + env(safe-area-inset-bottom)*.6);pointer-events:none}
+.tray{pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;flex:0 1 560px;padding:7px;border-radius:26px;border:4px solid #3b2a2e;background:#8d93a3}
+.tray.p0{background:#f8d12f}.tray.p1{background:#e0453a}
+.duo .tray.p0{margin-right:auto}.duo .tray.p1{margin-left:auto}
+.tray button{position:relative;height:86px;padding:4px 1px 6px;border-radius:18px;background:#fffdf6;border:3px solid #3b2a2e;box-shadow:0 4px 0 #3b2a2e;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:15px;line-height:.92;overflow:hidden}
+.tray button:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2a2e}
+.tray button[aria-pressed=true]{background:#ffe066;outline:4px solid #fffdf6}
+.tray button:disabled{background:#d8d2cc;color:#5c5056;cursor:default;box-shadow:none}.tray button:disabled canvas,.tray button:disabled svg{opacity:.3}
+.tray .old{background:#d8c8f2}.tray canvas,.tray svg{width:62px;height:42px;overflow:visible;pointer-events:none}
+.tray button i{position:absolute;inset:auto 0 0;height:0;background:#3b2a2e55;pointer-events:none}
+.tray button.new{animation:pulse .6s ease-in-out 8 alternate}
+#skip{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:52px;padding:0 26px;border-radius:26px;background:#fffdf6;border:3px solid #3b2a2e;box-shadow:0 4px 0 #3b2a2e;font-size:22px}
+.cine header,.cine #hud{display:none}
+.big #say{top:auto;bottom:calc(206px + env(safe-area-inset-bottom)*.6)}.big.cine #say{bottom:auto;top:calc(12px + env(safe-area-inset-top))}.boss #say{margin-bottom:30px}
+#team.half span{display:flex;justify-content:space-around}
+.big #team{bottom:calc(136px + env(safe-area-inset-bottom)*.6)}.big #team:disabled{height:38px;font-size:19px}
+#sizes{position:fixed;inset:0;margin:auto;width:min(94vw,760px);height:fit-content;max-height:92vh;overflow:auto;padding:22px;border-radius:30px;background:#fffdf6;border:5px solid #3b2a2e;box-shadow:0 9px 0 #3b2a2e;text-align:center;font-size:21px}
+#sizes h2{margin:0 0 14px;font-size:40px;line-height:1}#sizes div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#sizes button{min-height:104px;padding:10px 8px;border-radius:22px;border:4px solid #3b2a2e;box-shadow:0 5px 0 #3b2a2e;background:#f7cf2e;font-size:26px;line-height:1.05}#sizes button small{display:block;font-size:18px;margin-top:5px}
+#sizes button:disabled{background:#d8d2cc;color:#5c5056;box-shadow:none}#sizes .shut{min-height:52px;margin-top:16px;padding:0 28px;background:#fffdf6;font-size:22px}
+@media(max-width:1000px){.tray button{height:82px;font-size:14px}.duo .tray{grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 0}.duo .tray button{height:74px;font-size:15px}.duo .tray canvas,.duo .tray svg{height:36px}.city header .side{max-width:210px}.big.duo #team{bottom:calc(206px + env(safe-area-inset-bottom)*.6)}.big.duo:not(.cine) #say{bottom:calc(276px + env(safe-area-inset-bottom)*.6)}}
+@media(min-width:700px) and (max-width:1000px){.big #hud{width:min(38vw,480px);translate:calc(-50% - 14px) 0}.big #foe{font-size:18px}}
+@media(max-width:560px){#sizes div{grid-template-columns:repeat(2,1fr)}.tray button{font-size:12px;height:70px}.duo #trays{gap:4px}}
 @media(max-width:699px){#hud{top:74px;width:calc(100% - 28px)}.city #say{top:166px}#card{width:max-content;max-width:94vw}}
-@media(prefers-reduced-motion:reduce){#acts button.new,#team.full,#card,#end{animation:none}}
+@media(prefers-reduced-motion:reduce){.tray button.new,#acts button.new,#team.full,#card,#end{animation:none}}
 @media(min-width:700px) and (min-height:600px){
 #acts{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;overflow:visible;max-width:1240px;margin:0 auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom)*.6)}
 #acts button,#acts button:first-child,#acts button:last-child{width:auto;height:74px;margin:0;padding:6px 2px 5px;border-radius:18px;font-size:16px}
@@ -79,13 +104,16 @@ header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 <canvas id="city" aria-hidden="true"></canvas>
 <svg id="stage" aria-label="Yayan and Miyaz playing. They follow your mouse." stroke-linecap="round" stroke-linejoin="round"></svg>
 <canvas id="air" aria-hidden="true"></canvas>
-<header><button id="door"></button><span class="side"><button id="smash">Smash the city!</button><button id="wow">Surprise!</button><button id="mute"></button></span></header>
+<header><button id="door"></button><span class="side"><button id="smash">Smash the city!</button><button id="wow">Surprise!</button><button id="two" hidden></button><button id="map" hidden>Sizes</button><button id="mute"></button></span></header>
 <div id="hud"><div class="bar" id="wreck"><i></i><b></b></div><div class="bar boss" id="foe" hidden><i></i><b>KING BLORG</b></div><div class="bar robo" id="robo" hidden><i></i><b>Robot power</b></div><p id="tip"></p></div>
 <div id="say" role="status"></div>
 <nav id="acts" aria-label="Things to do"></nav>
+<nav id="trays" aria-label="Weapons" hidden></nav>
+<button id="skip" hidden>Skip</button>
 <button id="card" hidden></button>
 <button id="team" hidden><i></i><span></span></button>
 <section id="end" role="dialog" aria-label="You won" hidden></section>
+<section id="sizes" role="dialog" aria-label="Choose a size" hidden></section>
 <div id="fade"></div>
 <script>
 /* ---------- drawing helpers. Same soft-pencil look as chibi.js in Laras daily logs ---------- */
@@ -284,6 +312,10 @@ const EVENTS = {
 const svg = $('#stage'), cv = $('#air'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 svg.innerHTML = DEFS + '<g id="world"><g id="place"></g><g id="setBack"></g><g id="visitor"></g><g id="cast"></g><g id="setFront"></g><g id="tags"></g></g><g id="dark" visibility="hidden"><rect x="-2400" y="-3000" width="6400" height="6400" fill="url(#torch)"/></g>';
 let VW = innerWidth, VH = innerHeight, place = 'room', act = 'hang', clock = 0, cam = { x: 400, y: 0, w: 800, h: 900, j: 0 }, mouse = { x: 800, y: 700, sx: VW / 2, sy: VH * .7 }, bits = [], balloons = [], ball = null, event = null, nextEvent = 14, lift = 0, shake = 0, moving = false;
+// With two players each boy has his own finger and his own power. `as` runs something the way one boy sees it.
+const finger = [mouse, { ...mouse }]; let two = false, acts = ['hang', 'hang'];
+const duo = () => two && place === 'city', actOf = b => duo() && act !== 'robot' ? acts[b.i] : act;
+const as = (b, fn) => { if (!duo()) return fn(); const m = mouse, a = act; act = actOf(b); mouse = finger[b.i]; try { return fn(); } finally { mouse = m; act = a; } };
 const midX = () => (BOYS[0].x + BOYS[1].x) / 2, A = () => (place === 'city' ? CA : ACTS)[act];
 BOYS.forEach((b, i) => {
   Object.assign(b, { i, x: 700 + i * 200, y: 760, vx: 0, vy: 0, h: 0, vh: 0, dir: i ? -1 : 1, phase: 0, speed: 0, aim: 0, kick: 0, wait: 1, taps: 0, grow: 1, seat: 0, say: null, nextSay: 3 + i * 4, lx: 0, ly: 0 });
@@ -292,22 +324,22 @@ BOYS.forEach((b, i) => {
   b.tag.innerHTML = `<g class="speech" visibility="hidden"><rect y="-92" height="48" rx="22" fill="#fffdf6" ${o()}/><path d="M-10 -46L0 -30L10 -46" fill="#fffdf6" ${o()}/><path d="M-9 -47H9" stroke="#fffdf6" stroke-width="5"/><text y="-60" font-size="29" fill="${INK}"></text></g>${R(-58, -27, 116, 40, ['#f8d12f', '#232127'][i], 20, o())}${T(b.name, 0, 4, 32, b.tagInk)}`;
 });
 function dress() { // draws both of them again for what they are doing now
-  for (const b of BOYS) {
+  for (const b of BOYS) as(b, () => {
     b.el.innerHTML = `${E(0, 0, 66, 11, '#1a1024', 'opacity=".22" class="shade"')}<g class="all">${boyArt(b, b.i, A(), place !== 'room')}</g>`;
     b.q = {}; for (const c of ['shade', 'all', 'pb', 'body', 'pf', 'head', 'head0', 'face', 'fringe', 'eyes', 'mouth', 'brow', 'hold', 'al', 'ar', 'fl', 'fr']) b.q[c] = b.el.querySelector('.' + c);
     b.limbs = {}; for (const c of ['al', 'ar', 'fl', 'fr']) b.limbs[c] = ['ink', 'skin', 'cuff', 'end'].map(n => b.q[c].querySelector('.' + n));
     b.mv = [...b.el.querySelectorAll('.mv')]; b.eyesNow = b.mouthNow = ''; b.pupils = [];
-  }
+  });
 }
 function go(name, to = place === 'city' ? 'city' : ACTS[name].place ?? place) {
   if (moving) return;
   const change = () => {
-    const from = place; act = name; balloons = []; if (to !== 'city' || from !== 'city') bits = []; ball = name === 'ball' && to !== 'city' ? { x: midX(), y: 760, h: 200, vx: 0, vy: 0, vh: 0, r: 0 } : null;
+    const from = place; act = name; acts = [name, name]; balloons = []; if (to !== 'city' || from !== 'city') bits = []; ball = name === 'ball' && to !== 'city' ? { x: midX(), y: 760, h: 200, vx: 0, vy: 0, vh: 0, r: 0 } : null;
     if (to !== place || !$('#place').innerHTML) { place = to; $('#place').innerHTML = { room: ROOM, street: STREET, city: '<g/>' }[place]; const d = $('#out'); if (d) { d.onclick = e => { e.stopPropagation(); travel(); }; d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); travel(); } }; } const s = $('#toCity'); if (s) s.onclick = e => { e.stopPropagation(); toCity(); }; $('#door').textContent = { room: 'Go outside', street: 'Go to Miyaz\'s room', city: 'Go home' }[place]; if (event) endEvent(); arrive(from); menu(); }
     const a = A();
     $('#setBack').innerHTML = a.back ?? ''; $('#setFront').innerHTML = a.front ?? ''; dress();
     for (const b of BOYS) { b.nextSay = .5 + b.i * 3; b.h = b.vh = 0; }
-    for (const e of document.querySelectorAll('#acts button')) e.setAttribute('aria-pressed', e.dataset.act === name);
+    for (const e of document.querySelectorAll('#acts button')) e.setAttribute('aria-pressed', e.dataset.act === name); trays();
   };
   if (to === place) return change();
   moving = true; $('#fade').classList.add('on'); setTimeout(() => { change(); $('#fade').classList.remove('on'); moving = false; }, 240);
@@ -406,35 +438,46 @@ function drawAir(dt) {
 }
 const frame = (h, bar, k, tall) => 900 - h + bar * h * k + Math.max(0, h - tall) * .3; // on a tall screen, some of the spare room goes under their feet
 function look() { // the camera stays with the boys, and the mouse is read again because the camera moved
-  VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight; const asp = VW / VH, bar = $('#acts').offsetHeight / VH;
+  VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight; const asp = VW / VH, bar = ($('#trays').hidden ? $('#acts') : $('#trays')).offsetHeight / VH;
   if (place === 'city') cityCam(asp, bar);
   else { const w = Math.min(1600, Math.max(VW >= 700 ? 900 : A().spots ? 760 : 600, 810 / (1 - bar * .72) * asp)), x = clamp(midX() - w / 2, 0, 1600 - w); cam.x = cam.w === w ? cam.x + (x - cam.x) * .08 : x; cam.w = w; cam.h = w / asp; cam.y = frame(cam.h, bar, .72, 1000); }
-  const j = cam.j = shake > 0 && !calm ? sin(clock * 60) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); mouse.x = cam.x + mouse.sx / VW * cam.w; mouse.y = cam.y + mouse.sy / VH * cam.h;
+  const j = cam.j = shake > 0 && !calm ? sin(clock * 60) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); for (const f of finger) { f.x = cam.x + f.sx / VW * cam.w; f.y = cam.y + f.sy / VH * cam.h; }
 }
 function tick(dt) {
-  if (place === 'city') dt = cityTime(dt); clock += dt; shake = Math.max(0, shake - dt); look(); for (const b of BOYS) moveBoy(b, dt); if (ball) kickBall(dt); A().fx?.(dt); if (place === 'city') cityTick(dt);
-  for (const b of BOYS) { if (b.say && (b.say[1] -= dt) < 0) b.say = null; if ((b.nextSay -= dt) < 0) { b.nextSay = rand(6, 11); if (!BOYS[1 - b.i].say) b.say = [pick(A().lines.filter(l => !/Miyaz|Yayan/.test(l) || l.includes(b.name))), 2.2]; } }
+  if (place === 'city') dt = cityTime(dt); clock += dt; shake = Math.max(0, shake - dt); look(); if (size) { sizeTick(dt); drawAir(dt); return; }
+  for (const b of BOYS) as(b, () => moveBoy(b, dt)); if (ball) kickBall(dt); for (const b of BOYS) if (!b.i || actOf(b) !== actOf(BOYS[0])) as(b, () => A().fx?.(dt)); if (place === 'city') cityTick(dt);
+  for (const b of BOYS) { if (b.say && (b.say[1] -= dt) < 0) b.say = null; if ((b.nextSay -= dt) < 0) { b.nextSay = rand(6, 11); if (!BOYS[1 - b.i].say) b.say = [pick(as(b, A).lines.filter(l => !/Miyaz|Yayan/.test(l) || l.includes(b.name))), 2.2]; } }
   if (event) { event.t += dt; const k = event.t / event.time; if (k >= 1) endEvent(); else { event.tick?.(k); if (event.at) $('#visitor').setAttribute('transform', `translate(${event.at(k)})`); mover(event.mv, { phase: clock * 260, speed: 260 }); if (event.dark) $('#torch').setAttribute('gradientTransform', `translate(${mouse.x} ${mouse.y})`); } } else if (place !== 'city' && (nextEvent -= dt) < 0) startEvent(pick(surprises()));
   if (event?.name !== 'size') for (const b of BOYS) b.grow += (1 - b.grow) * .08;
   if (act === 'dance') document.querySelectorAll('.beam').forEach((e, i) => e.setAttribute('transform', `rotate(${sin(clock * (calm ? .2 : .9) + i) * 14} 800 130)`));
   $('#clouds')?.setAttribute('transform', `translate(${sin(clock * .03) * 120} 0)`);
-  BOYS.forEach(drawBoy); if ((BOYS[0].y > BOYS[1].y) !== (BOYS[1].el.nextSibling === BOYS[0].el)) $('#cast').append(BOYS[0].y > BOYS[1].y ? BOYS[0].el : BOYS[1].el);
+  for (const b of BOYS) as(b, () => drawBoy(b)); if ((BOYS[0].y > BOYS[1].y) !== (BOYS[1].el.nextSibling === BOYS[0].el)) $('#cast').append(BOYS[0].y > BOYS[1].y ? BOYS[0].el : BOYS[1].el);
   drawAir(dt);
 }
 
 /* mouse, finger and arrow keys */
-const aimAt = e => { mouse.sx = e.clientX; mouse.sy = e.clientY; };
-addEventListener('pointermove', aimAt);
-svg.addEventListener('pointerdown', e => { aimAt(e); look(); wakeSound(); if (place === 'city') { mouse.down = mouse.tapped = true; mouse.until = clock + .25; } for (const b of BOYS) { b.taps++; if (b.h === 0 && !A().fly && (place !== 'city' || A().jump)) { b.vh = 640 + b.i * 60; b.h = .1; } } A().tap?.(); bits = bits.filter(b => b.k !== 'bubble' || Math.hypot(b.x - mouse.x, b.y - mouse.y) > 40); });
-addEventListener('resize', () => { look(); mouse.sx = VW / 2; mouse.sy = VH * .6; }); // turning the iPad brings the boys back to the middle
+// One finger for each boy: the one that lands on his half stays his until it lifts. Others on that side are ignored, unless his has been still for 3 seconds (a resting hand).
+const sideOf = e => duo() ? +(e.clientX > VW / 2) : 0;
+const fingerOf = e => { const f = finger.find((f, i) => (duo() || !i) && f.down && f.id === e.pointerId); if (f) return f; const q = finger[sideOf(e)]; return q.down && q.id != null || duo() && e.pointerType !== 'mouse' ? null : q; };
+const aimAt = (e, f = fingerOf(e)) => { if (f) { f.sx = e.clientX; f.sy = e.clientY; f.still = clock; } };
+addEventListener('pointermove', e => aimAt(e));
+svg.addEventListener('pointerdown', e => {
+  const f = finger[sideOf(e)]; if (f.down && f.id != null && f.id !== e.pointerId && clock - f.still < 3) return;
+  f.id = e.pointerId; aimAt(e, f); look(); wakeSound(); if (place === 'city') { f.down = f.tapped = true; f.until = clock + .25; }
+  if (size) return; for (const b of BOYS) if (!duo() || finger[b.i] === f) as(b, () => { b.taps++; if (b.h === 0 && !A().fly && (place !== 'city' || A().jump)) { b.vh = 640 + b.i * 60; b.h = .1; } });
+  A().tap?.(); bits = bits.filter(b => b.k !== 'bubble' || Math.hypot(b.x - f.x, b.y - f.y) > 40);
+});
+const middle = () => { finger[0].sx = VW * (duo() ? .3 : .5); finger[1].sx = VW * .7; finger[0].sy = finger[1].sy = VH * .6; };
+addEventListener('resize', () => { look(); middle(); }); // turning the iPad brings the boys back to the middle
 for (const n of ['gesturestart', 'contextmenu']) addEventListener(n, e => e.preventDefault());
-for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { mouse.down = false; });
+const letGo = e => { for (const f of finger) if (e.pointerId === undefined || f.id == null || f.id === e.pointerId) { f.down = false; f.id = null; } };
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, letGo); document.addEventListener('visibilitychange', letGo);
 addEventListener('keyup', e => { if (e.key === ' ') mouse.down = false; });
 addEventListener('keydown', e => { if (e.key === ' ' && place === 'city' && !e.target.closest('button')) { mouse.down = mouse.tapped = true; mouse.until = clock + .25; wakeSound(); e.preventDefault(); return; } const m = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key]; if (!m || e.target.closest('#acts')) return; mouse.sx = clamp(mouse.sx + m[0], 0, VW); mouse.sy = clamp(mouse.sy + m[1], 0, VH); e.preventDefault(); });
 const icon = a => `<svg viewBox="${a.icon[0]}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.icon[1]()}</svg>`;
 function menu() { // in the city the same things are powers, and some are still locked
   const list = place === 'city' ? POWERS.map(n => [n, CA[n], !have(n)]) : Object.entries(ACTS), x = $('#acts').scrollLeft;
-  $('#acts').innerHTML = list.map(([n, a, locked]) => `<button data-act="${n}" aria-pressed="${n === act}"${locked ? ' disabled' : ''}>${icon(a)}${locked ? `<span aria-label="Locked until ${a.at}%">&#128274; ${a.at}%</span>` : `<span>${a.name}</span>`}</button>`).join(''); $('#acts').scrollLeft = x;
+  $('#acts').innerHTML = list.map(([n, a, locked]) => `<button data-act="${n}" aria-pressed="${n === act}"${locked ? ' disabled' : ''}>${icon(a)}${locked ? `<span aria-label="Locked until ${a.at}%">&#128274; ${a.at}%</span>` : `<span>${a.name}</span>`}</button>`).join(''); $('#acts').scrollLeft = x; trays();
 }
 $('#acts').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.act); };
 $('#acts').addEventListener('wheel', e => { if (!e.deltaX) { $('#acts').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -442,14 +485,20 @@ $('#door').onclick = travel; $('#smash').onclick = () => toCity();
 $('#wow').onclick = () => { go(pick(Object.keys(ACTS).filter(n => n !== act && n !== 'hang'))); setTimeout(() => startEvent(pick(surprises())), 700); };
 
 </script>
-<script src="city.js?v=8"></script>
+<script src="city.js?v=9"></script>
+<script src="mechs.js?v=1"></script>
+<script src="bosses.js?v=1"></script>
+<script src="sizes.js?v=1"></script>
 <script>
 go('hang');
 let last = performance.now(); const loop = now => { pace(now - last); tick(Math.min(.04, (now - last) / 1000)); last = now; requestAnimationFrame(loop); };
-// Self-check: open index.html#check. It runs every activity and every surprise, and says so in the console and the tab title.
-if (location.hash === '#check') { const bad = []; const run = n => { for (let i = 0; i < 400; i++) { mouse.sx = (sin(i / 20) * .5 + .5) * VW; if (i % 60 === 0) svg.dispatchEvent(new PointerEvent('pointerdown', { clientX: mouse.sx, clientY: mouse.sy })); tick(.03); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing'); };
-  for (const n in ACTS) { const a = ACTS[n]; for (const where of a.place ? [a.place] : ['room', 'street']) { if (place !== where) { place = where; $('#place').innerHTML = ''; } go(n); try { run(n); } catch (e) { bad.push(n + ': ' + e.message); } } } place = 'room'; $('#place').innerHTML = ''; go('hang', 'room'); for (const n in EVENTS) try { startEvent(n); run(n); } catch (e) { bad.push(n + ': ' + e.message); }
-  if (EVENTS.dark.place !== 'room') bad.push('lights out must stay in the room'); checkCity(bad, run);
+// Self-check: open index.html#check. It runs every activity, every surprise and every size, and says so in the console and the tab title.
+// It takes about a minute. #check-town runs only the old game, #check-2-1,3 only sizes 1 and 3 with two players.
+const checking = location.hash.match(/^#check(?:-(town)|-([12])-([1-5,]+))?$/);
+if (checking) { const bad = []; const [, town, crew, list] = checking, run = n => { for (let i = 0; i < 400; i++) { mouse.sx = (sin(i / 20) * .5 + .5) * VW; if (i % 60 === 0) svg.dispatchEvent(new PointerEvent('pointerdown', { clientX: mouse.sx, clientY: mouse.sy })); tick(.03); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing'); };
+  if (!crew) { for (const n in ACTS) { const a = ACTS[n]; for (const where of a.place ? [a.place] : ['room', 'street']) { if (place !== where) { place = where; $('#place').innerHTML = ''; } go(n); try { run(n); } catch (e) { bad.push(n + ': ' + e.message); } } } place = 'room'; $('#place').innerHTML = ''; go('hang', 'room'); for (const n in EVENTS) try { startEvent(n); run(n); } catch (e) { bad.push(n + ': ' + e.message); }
+  if (EVENTS.dark.place !== 'room') bad.push('lights out must stay in the room'); checkCity(bad, run); }
+  if (!town) crew ? checkSizes(bad, [+crew], list.split(',').map(Number)) : checkSizes(bad);
   document.title = bad.length ? 'CHECK FAILED' : 'check passed'; console.log(document.title, bad); }
 requestAnimationFrame(loop);
 window.boysGame = { go, startEvent, tick, BOYS, ACTS, CA, EVENTS, mouse, cam }; // for trying things from the console
