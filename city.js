@@ -413,13 +413,14 @@ $('#mute').onclick = () => { save.quiet = !save.quiet; keep(); wakeSound(); mute
 function arrive(from) { // the place has just changed
   const city = place === 'city'; document.body.classList.toggle('city', city); $('#smash').hidden = city; $('#wow').hidden = city; $('#mute').hidden = !city; $('#card').hidden = $('#end').hidden = true; mouse.down = mouse.tapped = false; mouse.until = 0; svg.setAttribute('aria-label', city ? 'Yayan and Miyaz in the city. They smash what you point at.' : 'Yayan and Miyaz playing. They follow your mouse.');
   shots = []; beams = []; people = []; scene = null; slow = flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
-  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); mouse.sx = innerWidth * .5; tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#acts').hidden = $('#team').hidden = true; $('#acts').hidden = false; }
+  if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); mouse.sx = VW * .5; tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#acts').hidden = $('#team').hidden = true; $('#acts').hidden = false; }
   nowRobot = false;
 }
 let nowRobot = false, navY = 0;
 function cityCam(asp, bar) {
-  const base = Math.max(560, 900 * asp), robot = act === 'robot', want = robot ? Math.max(2300, base * 2.4) : Math.max(1000, base * 1.5), first = !cam.w; navY = first ? bar : navY + (bar - navY) * .08;
-  const w = first ? want : cam.w + (want - cam.w) * .05, mid = midX(), c = first ? mid - w / 2 : cam.x + (cam.w - w) / 2, goal = fighting() || scene?.k === 'finish' ? boss.x - w / 2 : clamp(c, mid - w * .68, mid - w * .32); cam.w = w; cam.h = w / asp; cam.x = clamp(c + (goal - c) * (first ? 1 : .12), 0, Math.max(0, wide() - w)); cam.y = 900 - cam.h + navY * cam.h * .8;
+  const robot = act === 'robot', first = !cam.w, want0 = fighting() ? Math.max(bar, 84 / VH) : bar; navY = first ? want0 : navY + (want0 - navY) * .08;
+  const tall = 810 / (1 - want0 * .8), want = robot ? Math.max(2160, tall * (fighting() ? 2.85 : 2.4) * asp) : Math.max(VW >= 700 ? 1250 : 1000, tall * 1.42 * asp);
+  const w = first ? want : cam.w + (want - cam.w) * .05, mid = midX(), c = first ? mid - w / 2 : cam.x + (cam.w - w) / 2, goal = fighting() || scene?.k === 'finish' ? boss.x - w / 2 : clamp(c, mid - w * .68, mid - w * .32); cam.w = w; cam.h = w / asp; cam.x = clamp(c + (goal - c) * (first ? 1 : .12), 0, Math.max(0, wide() - w)); cam.y = frame(cam.h, navY, .8, robot ? 2700 : 1500);
 }
 function cityTime(dt) { if (slow > 0) { slow -= dt; return dt * .3; } return dt; }
 let beat = 0;
@@ -454,7 +455,7 @@ function drawBuilding(b) {
 }
 function drawThing(t) { if (t.x > cam.x + cam.w + 300 || t.x < cam.x - 300 || (t.st === 2 && !t.big)) return; if (t.st === 1) ke(t.x, t.y, t.w * .4, 12, '#1a102433', 0); at(t.x, t.y - t.z - (t.st ? t.h / 2 : 0) * (t.st === 2 ? .55 : 1), t.r, 1, () => { if (t.st) K.translate(0, t.h / 2); if (t.st === 2) K.scale(1, .62); K.scale(t.dir, 1); if (t.k === 'bus' || t.k === 'truck' || t.k === 'taxi') K.scale(t.dir, 1); THING[t.k][3](t.st === 2 ? { ...t, c: '#6b6470' } : t); }); }
 function cityBack() {
-  const r = Math.min(sharp, devicePixelRatio || 1), W = Math.round(innerWidth * r), H = Math.round(innerHeight * r), k = W / cam.w; if (cityCv.width !== W || cityCv.height !== H) { cityCv.width = W; cityCv.height = H; } K = cg;
+  const r = Math.min(sharp, devicePixelRatio || 1), W = Math.round(VW * r), H = Math.round(VH * r), k = W / cam.w; if (cityCv.width !== W || cityCv.height !== H) { cityCv.width = W; cityCv.height = H; } K = cg;
   const p = fighting() || scene?.k === 'finish' ? 1.4 : pct() / 100, x = cam.x, w = cam.w; cg.setTransform(1, 0, 0, 1, 0, 0); const s = cg.createLinearGradient(0, 0, 0, H), late = clamp(p * 1.25 - .25, 0, 1), dark = clamp(p - 1, 0, .4) * 2.5; s.addColorStop(0, dark ? mix('#6b4aa0', '#2a2050', dark) : mix('#4aa8e6', '#6b4aa0', late)); s.addColorStop(.75, dark ? mix('#ff9a5a', '#c2417a', dark) : mix('#c4ecff', '#ff9a5a', late)); cg.fillStyle = s; cg.fillRect(0, 0, W, H);
   cg.setTransform(k, 0, 0, k, -x * k, -(cam.y + cam.j) * k); cg.lineCap = cg.lineJoin = 'round';
   ke(x + w * .78, cam.y + cam.h * .27 + late * cam.h * .16, 70 * w / 1900, 70 * w / 1900, '#ffe066', 0); K.globalAlpha = .8; for (let i = 0; i < 5; i++) { const cx = x + ((i * 517 + clock * 14 - x * .06) % (w + 600) + w + 600) % (w + 600) - 300, cy = cam.y + cam.h * (.16 + i * .07 % .2), q = w / 1900; at(cx, cy, 0, q, () => { ke(0, 0, 110, 32, '#fff', 0); ke(-36, -26, 48, 36, '#fff', 0); ke(34, -34, 56, 44, '#fff', 0); }); } K.globalAlpha = 1;
@@ -493,7 +494,7 @@ Object.assign(DRAW, {
 /* ---------- self-check: plays the whole city from the first punch to the last one ---------- */
 function checkCity(bad, run) {
   const real = save; save = { best: 0, won: false, quiet: true }; const keepWas = localStorage.getItem('boys-city');
-  const point = (x, y) => { if (!cam.w) look(); mouse.sx = (x - cam.x) / cam.w * innerWidth; mouse.sy = (y - cam.y) / cam.h * innerHeight; };
+  const point = (x, y) => { if (!cam.w) look(); mouse.sx = (x - cam.x) / cam.w * VW; mouse.sy = (y - cam.y) / cam.h * VH; };
   try {
     builds = []; place = 'city'; $('#place').innerHTML = ''; go('hang', 'city'); let t = 0;
     const list = POWERS.filter(n => n !== 'robot'), used = new Set(); if (list.some(n => n !== 'hang' && CA[n].at && have(n))) bad.push('powers are unlocked too early');
