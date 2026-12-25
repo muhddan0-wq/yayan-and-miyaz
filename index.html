@@ -88,7 +88,7 @@ header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:1000px){.tray button{height:82px;font-size:14px}.duo .tray{grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 0}.duo .tray button{height:74px;font-size:15px}.duo .tray canvas,.duo .tray svg{height:36px}.city header .side{max-width:210px}.big.duo #team{bottom:calc(206px + env(safe-area-inset-bottom)*.6)}.big.duo:not(.cine) #say{bottom:calc(276px + env(safe-area-inset-bottom)*.6)}}
 @media(min-width:700px) and (max-width:1000px){.big #hud{width:min(38vw,480px);translate:calc(-50% - 14px) 0}.big #foe{font-size:18px}}
 @media(max-width:560px){#sizes div{grid-template-columns:repeat(2,1fr)}.tray button{font-size:12px;height:70px}.duo #trays{gap:4px}}
-@media(max-width:699px){#hud{top:74px;width:calc(100% - 28px)}.city #say{top:166px}#card{width:max-content;max-width:94vw}}
+@media(max-width:699px){#hud{top:74px;width:calc(100% - 28px)}.city:not(.big) #say{top:166px}#card{width:max-content;max-width:94vw}}
 @media(prefers-reduced-motion:reduce){.tray button.new,#acts button.new,#team.full,#card,#end{animation:none}}
 @media(min-width:700px) and (min-height:600px){
 #acts{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;overflow:visible;max-width:1240px;margin:0 auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom)*.6)}
@@ -97,7 +97,8 @@ header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 #card{bottom:196px}
 }
 @media(min-width:700px) and (max-width:1000px) and (min-height:600px){#acts{gap:6px;padding-left:10px;padding-right:10px}#acts button,#acts button:first-child,#acts button:last-child{height:86px;font-size:min(16px,1.76vw);line-height:.95;white-space:normal}#acts svg{height:36px;width:52px}#card{bottom:220px}}
-@media(max-height:520px){#acts button{height:70px}#acts svg{height:28px}}
+@media(max-width:560px){.big header .side{max-width:none;flex-wrap:nowrap;gap:6px}.big header button{font-size:15px;padding:0 10px;min-width:44px}.big #hud{top:70px}.big:not(.cine) #say,.big.duo:not(.cine) #say{bottom:auto;top:140px;margin:0;width:max-content;font-size:18px;padding:7px 14px}.big .tray button,.big.duo .tray button{font-size:11px}.big .tray canvas,.big .tray svg,.big.duo .tray canvas,.big.duo .tray svg{width:46px;height:32px}}
+@media(max-height:520px){#acts button{height:70px}#acts svg{height:28px}.big .tray{padding:4px;gap:5px;border-radius:20px}.big.duo .tray{grid-template-columns:repeat(5,minmax(0,1fr))}.big .tray button,.big.duo .tray button{height:56px;font-size:11px;padding:2px 1px 4px;border-radius:14px}.big .tray canvas,.big .tray svg,.big.duo .tray canvas,.big.duo .tray svg{height:28px}.big #say{font-size:17px;padding:6px 16px}.big #team,.big.duo #team{bottom:calc(88px + env(safe-area-inset-bottom)*.6);height:52px;font-size:24px}.big #team:disabled{height:28px;font-size:14px}.big:not(.cine) #say,.big.duo:not(.cine) #say{bottom:calc(120px + env(safe-area-inset-bottom)*.6);margin:0}.big #tip{display:none}}
 </style>
 </head>
 <body>
