@@ -18,6 +18,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 #stage,#air{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stage{touch-action:none;cursor:crosshair}
 #air{pointer-events:none}
+#city{position:fixed;inset:0;width:100%;height:100%;display:none}
 #stage text{font-family:Gaegu,'Comic Sans MS',cursive;font-weight:700;text-anchor:middle}
 #stage [role=button]{cursor:pointer}
 button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
@@ -35,18 +36,51 @@ header button:active,#acts button:active{transform:translateY(3px);box-shadow:0 
 #acts svg{width:58px;height:46px;overflow:visible;pointer-events:none}
 #fade{position:fixed;inset:0;background:#fffdf6;opacity:0;pointer-events:none;transition:opacity .22s}
 #fade.on{opacity:1}
+#smash{background:#e0453a;color:#fffdf6}
+[hidden]{display:none!important}
+header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#mute{padding:0;width:48px}#mute svg{width:28px;height:28px;display:block;margin:auto}
+.city #city{display:block}
+#hud{position:fixed;top:14px;left:50%;translate:-50% 0;width:min(44vw,480px);pointer-events:none;display:none;flex-direction:column;gap:6px}
+.city #hud{display:flex}
+.city #say{top:104px}
+.bar{position:relative;height:34px;border-radius:17px;background:#fffdf6;border:3px solid #3b2a2e;overflow:hidden;text-align:center;font-size:19px;line-height:29px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:#ffb52b;transition:width .2s}
+.bar b{position:relative}
+.bar.boss{height:42px;line-height:37px;font-size:24px}.bar.boss i{background:#ff6a5a}.bar.robo i{background:#6fd3a0}
+#hud p{margin:0;text-align:center;font-size:19px;color:#fffdf6;text-shadow:0 2px 0 #3b2a2e,0 -1px 0 #3b2a2e,2px 0 0 #3b2a2e,-2px 0 0 #3b2a2e}
+#acts button:disabled{background:#d8d2cc;color:#5c5056;cursor:default;box-shadow:none}
+#acts button:disabled svg{opacity:.35}
+#acts button.new{animation:pulse .6s ease-in-out 8 alternate;background:#ffe066}
+@keyframes pulse{to{transform:translateY(-7px) scale(1.05)}}
+#card{position:fixed;left:50%;bottom:142px;translate:-50% 0;display:flex;align-items:center;gap:16px;padding:10px 24px 10px 16px;border-radius:24px;background:#f7cf2e;border:4px solid #3b2a2e;box-shadow:0 6px 0 #3b2a2e;font-size:20px;text-align:left;animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
+#card svg{width:76px;height:60px;overflow:visible}#card strong{display:block;font-size:30px;line-height:1}
+@keyframes popin{from{transform:scale(.3);opacity:0}}
+#team{position:fixed;left:50%;bottom:26px;translate:-50% 0;width:min(84vw,430px);height:84px;border-radius:42px;border:5px solid #3b2a2e;box-shadow:0 7px 0 #3b2a2e;font-size:34px;overflow:hidden;background:#fffdf6;padding:0}
+#team i{position:absolute;inset:0 auto 0 0;width:0;background:#79aee6}#team span{position:relative}
+#team:disabled{color:#3b2a2e;font-size:22px;height:50px;cursor:default;pointer-events:none}
+#team.full{background:#ffe066;animation:pulse .35s ease-in-out infinite alternate}#team.full i{background:#ffe066}
+#end{position:fixed;inset:0;margin:auto;width:min(92vw,560px);height:fit-content;padding:26px;border-radius:30px;background:#fffdf6;border:5px solid #3b2a2e;box-shadow:0 9px 0 #3b2a2e;text-align:center;font-size:24px;animation:popin .4s cubic-bezier(.2,1.6,.4,1)}
+#end h2{margin:0 0 10px;font-size:46px;line-height:1}#end p{margin:0 0 18px}
+#end button{min-height:56px;margin:5px;padding:0 24px;border-radius:28px;border:3px solid #3b2a2e;box-shadow:0 4px 0 #3b2a2e;background:#f7cf2e;font-size:24px}#end button+button{background:#fffdf6}
+@media(max-width:820px){#hud{top:74px;width:calc(100% - 28px)}.city #say{top:166px}#card{width:max-content;max-width:94vw}}
+@media(prefers-reduced-motion:reduce){#acts button.new,#team.full,#card,#end{animation:none}}
 @media(max-height:520px){#acts button{height:70px}#acts svg{height:28px}}
 </style>
 </head>
 <body>
+<canvas id="city" aria-hidden="true"></canvas>
 <svg id="stage" aria-label="Yayan and Miyaz playing. They follow your mouse." stroke-linecap="round" stroke-linejoin="round"></svg>
 <canvas id="air" aria-hidden="true"></canvas>
-<header><button id="door"></button><button id="wow">Surprise!</button></header>
+<header><button id="door"></button><span class="side"><button id="smash">Smash the city!</button><button id="wow">Surprise!</button><button id="mute"></button></span></header>
+<div id="hud"><div class="bar" id="wreck"><i></i><b></b></div><div class="bar boss" id="foe" hidden><i></i><b>KING BLORG</b></div><div class="bar robo" id="robo" hidden><i></i><b>Robot power</b></div><p id="tip"></p></div>
 <div id="say" role="status"></div>
 <nav id="acts" aria-label="Things to do"></nav>
+<button id="card" hidden></button>
+<button id="team" hidden><i></i><span></span></button>
+<section id="end" role="dialog" aria-label="You won" hidden></section>
 <div id="fade"></div>
 <script>
-{
 /* ---------- drawing helpers. Same soft-pencil look as chibi.js in Laras daily logs ---------- */
 const INK = '#3b2a2e', $ = s => document.querySelector(s), sin = Math.sin, cos = Math.cos, PI = Math.PI;
 const rand = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -170,7 +204,7 @@ ${house(-40, '#f7b267', '#b5523b', door('7', '#2f6fc0'))}<g id="out" role="butto
 ${tree(330, 606, 1.1)}${tree(748, 606, .95)}${tree(1220, 606, 1.15)}
 ${R(-400, 598, 2400, 50, '#d9d4cc', 0, o(4))}${L(Array.from({ length: 20 }, (_, i) => `M${i * 90 - 40} 600L${i * 90 - 60} 646`).join(''), '#b9b3aa', 3)}
 ${R(-400, 648, 2400, 700, '#5f5d6b')}${R(-400, 648, 2400, 12, '#8a8794')}${L('M-300 762H1900', '#f8d12f', 9).replace('/>', ' stroke-dasharray="80 60"/>')}${[0, 1, 2, 3, 4].map(i => P(`M${1040 + i * 44} 672H${1066 + i * 44}L${1078 + i * 52} 860H${1046 + i * 52}Z`, '#f4f1ea', '')).join('')}
-${G('translate(1008 640)', L('M0 0V-250Q0 -276 30 -276H50', INK, 13) + L('M0 0V-250Q0 -276 30 -276H50', '#7d8594', 7) + P('M40 -284H84L76 -262H48Z', '#ffe066'))}${G('translate(120 640)', P('M-24 0V-54Q-24 -76 0 -76T24 -54V0Z', '#e0453a', o(4)) + R(-34, -46, 68, 14, '#e0453a', 6, o(4)) + R(-30, -8, 60, 12, '#e0453a', 4, o(4)))}`;
+${G('translate(1008 640)', L('M0 0V-250Q0 -276 30 -276H50', INK, 13) + L('M0 0V-250Q0 -276 30 -276H50', '#7d8594', 7) + P('M40 -284H84L76 -262H48Z', '#ffe066'))}${G('translate(120 640)', P('M-24 0V-54Q-24 -76 0 -76T24 -54V0Z', '#e0453a', o(4)) + R(-34, -46, 68, 14, '#e0453a', 6, o(4)) + R(-30, -8, 60, 12, '#e0453a', 4, o(4)))}<g id="toCity" role="button" aria-label="Go to the city">${G('translate(1480 640)', L('M0 0V-190', INK, 15) + L('M0 0V-190', '#8a5a3a', 8) + P('M-92 -262H70L112 -214L70 -166H-92Z', '#f8d12f', o(5)) + T('CITY', -4, -198, 46))}</g>`;
 
 /* ---------- what they can do. pose(b, t) says where the hands and feet go, and everything is drawn from that ---------- */
 const step = (p, k = 14) => ({ fl: [90 + sin(p) * k, 209 - Math.max(0, cos(p)) * k * .7], fr: [110 - sin(p) * k, 209 - Math.max(0, -cos(p)) * k * .7], hl: [72 - sin(p) * k * .8, 176], hr: [128 + sin(p) * k * .8, 176], up: Math.abs(sin(p)) * k * .4 });
@@ -235,34 +269,35 @@ const EVENTS = {
   ufo: { say: 'Aliens! They want to borrow you!', time: 7, art: `<path class="light" d="M-40 0L-300 760H300L40 0Z" fill="#d9ff9a" opacity=".5"/>` + UFO, at: k => [midX(), clamp(k * 8, 0, 1) * clamp((1 - k) * 8, 0, 1) * 400 - 180], tick: k => { lift = k > .15 && k < .82 ? 1 : 0; } },
   van: { say: 'Ice cream van!', time: 6, place: 'street', art: VAN, at: k => [cam.x - 220 + k * (cam.w + 440), 690], line: 'ICE CREAM!' },
   trex: { say: 'Giant dinosaur coming through!', time: 6, art: G('scale(2.900) translate(-100 -212)', DINO(0)), at: k => [cam.x - 460 + k * (cam.w + 920), 640], tick: () => { shake = .12; }, line: 'RUUUN!' },
-  dark: { say: 'Lights out! Your mouse is the torch.', time: 8, dark: true, line: 'Who did that?!' },
+  dark: { say: 'Lights out! Your mouse is the torch.', time: 8, place: 'room', dark: true, line: 'Who did that?!' },
   size: { say: 'Shrink ray! Growth ray!', time: 9, tick: k => { const s = Math.min(1, k * 10, (1 - k) * 10), f = sin(clock * .8) > 0 ? 0 : 1; BOYS[f].grow += (1 + .45 * s - BOYS[f].grow) * .08; BOYS[1 - f].grow += (1 - .5 * s - BOYS[1 - f].grow) * .08; }, line: 'Whoa!' },
 };
 
 /* ---------- the game ---------- */
 const svg = $('#stage'), cv = $('#air'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 svg.innerHTML = DEFS + '<g id="world"><g id="place"></g><g id="setBack"></g><g id="visitor"></g><g id="cast"></g><g id="setFront"></g><g id="tags"></g></g><g id="dark" visibility="hidden"><rect x="-2400" y="-3000" width="6400" height="6400" fill="url(#torch)"/></g>';
-let place = 'room', act = 'hang', clock = 0, cam = { x: 400, y: 0, w: 800, h: 900, k: 1 }, mouse = { x: 800, y: 700, sx: innerWidth / 2, sy: innerHeight * .7 }, bits = [], balloons = [], ball = null, event = null, nextEvent = 14, lift = 0, shake = 0, moving = false;
-const midX = () => (BOYS[0].x + BOYS[1].x) / 2, A = () => ACTS[act];
+let place = 'room', act = 'hang', clock = 0, cam = { x: 400, y: 0, w: 800, h: 900, j: 0 }, mouse = { x: 800, y: 700, sx: innerWidth / 2, sy: innerHeight * .7 }, bits = [], balloons = [], ball = null, event = null, nextEvent = 14, lift = 0, shake = 0, moving = false;
+const midX = () => (BOYS[0].x + BOYS[1].x) / 2, A = () => (place === 'city' ? CA : ACTS)[act];
 BOYS.forEach((b, i) => {
-  Object.assign(b, { i, x: 700 + i * 200, y: 760, vx: 0, vy: 0, h: 0, vh: 0, dir: i ? -1 : 1, phase: 0, speed: 0, aim: 0, kick: 0, wait: 1, taps: 0, grow: 1, say: null, nextSay: 3 + i * 4, lx: 0, ly: 0 });
+  Object.assign(b, { i, x: 700 + i * 200, y: 760, vx: 0, vy: 0, h: 0, vh: 0, dir: i ? -1 : 1, phase: 0, speed: 0, aim: 0, kick: 0, wait: 1, taps: 0, grow: 1, seat: 0, say: null, nextSay: 3 + i * 4, lx: 0, ly: 0 });
   b.el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); $('#cast').append(b.el);
   b.tag = document.createElementNS('http://www.w3.org/2000/svg', 'g'); $('#tags').append(b.tag);
   b.tag.innerHTML = `<g class="speech" visibility="hidden"><rect y="-92" height="48" rx="22" fill="#fffdf6" ${o()}/><path d="M-10 -46L0 -30L10 -46" fill="#fffdf6" ${o()}/><path d="M-9 -47H9" stroke="#fffdf6" stroke-width="5"/><text y="-60" font-size="29" fill="${INK}"></text></g>${R(-58, -27, 116, 40, ['#f8d12f', '#232127'][i], 20, o())}${T(b.name, 0, 4, 32, b.tagInk)}`;
 });
 function dress() { // draws both of them again for what they are doing now
   for (const b of BOYS) {
-    b.el.innerHTML = `${E(0, 0, 66, 11, '#1a1024', 'opacity=".22" class="shade"')}<g class="all">${boyArt(b, b.i, A(), place === 'street')}</g>`;
+    b.el.innerHTML = `${E(0, 0, 66, 11, '#1a1024', 'opacity=".22" class="shade"')}<g class="all">${boyArt(b, b.i, A(), place !== 'room')}</g>`;
     b.q = {}; for (const c of ['shade', 'all', 'pb', 'body', 'pf', 'head', 'head0', 'face', 'fringe', 'eyes', 'mouth', 'brow', 'hold', 'al', 'ar', 'fl', 'fr']) b.q[c] = b.el.querySelector('.' + c);
     b.limbs = {}; for (const c of ['al', 'ar', 'fl', 'fr']) b.limbs[c] = ['ink', 'skin', 'cuff', 'end'].map(n => b.q[c].querySelector('.' + n));
     b.mv = [...b.el.querySelectorAll('.mv')]; b.eyesNow = b.mouthNow = ''; b.pupils = [];
   }
 }
-function go(name, to = ACTS[name].place ?? place) {
-  if (moving) return; const a = ACTS[name];
+function go(name, to = place === 'city' ? 'city' : ACTS[name].place ?? place) {
+  if (moving) return;
   const change = () => {
-    act = name; balloons = []; bits = []; ball = name === 'ball' ? { x: midX(), y: 760, h: 200, vx: 0, vy: 0, vh: 0, r: 0 } : null;
-    if (to !== place || !$('#place').innerHTML) { place = to; $('#place').innerHTML = place === 'room' ? ROOM : STREET; const d = $('#out'); d.onclick = e => { e.stopPropagation(); travel(); }; d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); travel(); } }; $('#door').textContent = place === 'room' ? 'Go outside' : 'Go to Miyaz\'s room'; if (event) endEvent(); }
+    const from = place; act = name; balloons = []; if (to !== 'city' || from !== 'city') bits = []; ball = name === 'ball' && to !== 'city' ? { x: midX(), y: 760, h: 200, vx: 0, vy: 0, vh: 0, r: 0 } : null;
+    if (to !== place || !$('#place').innerHTML) { place = to; $('#place').innerHTML = { room: ROOM, street: STREET, city: '<g/>' }[place]; const d = $('#out'); if (d) { d.onclick = e => { e.stopPropagation(); travel(); }; d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); travel(); } }; } const s = $('#toCity'); if (s) s.onclick = e => { e.stopPropagation(); toCity(); }; $('#door').textContent = { room: 'Go outside', street: 'Go to Miyaz\'s room', city: 'Go home' }[place]; if (event) endEvent(); arrive(from); menu(); }
+    const a = A();
     $('#setBack').innerHTML = a.back ?? ''; $('#setFront').innerHTML = a.front ?? ''; dress();
     for (const b of BOYS) { b.nextSay = .5 + b.i * 3; b.h = b.vh = 0; }
     for (const e of document.querySelectorAll('#acts button')) e.setAttribute('aria-pressed', e.dataset.act === name);
@@ -270,9 +305,10 @@ function go(name, to = ACTS[name].place ?? place) {
   if (to === place) return change();
   moving = true; $('#fade').classList.add('on'); setTimeout(() => { change(); $('#fade').classList.remove('on'); moving = false; }, 240);
 }
-const travel = () => go(A().place ? 'hang' : act, place === 'room' ? 'street' : 'room'); // something that only works in one place is left behind
+const travel = () => go(place === 'city' || A().place ? 'hang' : act, place === 'street' ? 'room' : 'street'); // something that only works in one place is left behind
 let sayT; const tell = s => { const d = $('#say'); d.textContent = s; d.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => d.classList.remove('on'), 3200); };
 function startEvent(name) {
+  if (!name || place === 'city') return;
   if (event) endEvent(); const e = EVENTS[name]; event = { ...e, name, t: 0 }; tell(e.say); $('#visitor').innerHTML = e.art ?? ''; $('#dark').setAttribute('visibility', e.dark ? 'visible' : 'hidden'); event.mv = [...$('#visitor').querySelectorAll('.mv')];
   if (e.line) BOYS.forEach(b => { b.say = [e.line, 2.4]; });
 }
@@ -280,8 +316,8 @@ function endEvent() { event = null; lift = 0; $('#visitor').innerHTML = ''; $('#
 const surprises = () => Object.keys(EVENTS).filter(n => !EVENTS[n].place || EVENTS[n].place === place);
 
 /* little things in the air, on the canvas */
-const KIND = { bubble: [4, 0, -60], feather: [2.6, 60, 70], note: [2.2, 0, -90], smoke: [.9, 30, -30], gas: [1.6, 50, 10], drop: [1, 190, -420], pizza: [4, 30, 190], bit: [.7, 260, -120], dart: [1.3, 0, 0] };
-function air(k, x, y, more) { if (bits.length > 260) return; const [life, sx, vy] = KIND[k]; bits.push({ k, x, y, vx: rand(-sx, sx), vy: vy * rand(.7, 1.2), t: 0, life, s: rand(.7, 1.3), r: rand(0, 6), w: rand(-3, 3), ...more }); }
+const KIND = { bubble: [4, 0, -60], feather: [2.6, 60, 70], note: [2.2, 0, -90], smoke: [.9, 30, -30], gas: [1.6, 50, 10], drop: [1, 190, -420, 900], pizza: [4, 30, 190], bit: [.7, 260, -120, 900], dart: [1.3, 0, 0] };
+function air(k, x, y, more) { if (bits.length > 380) return; const [life, sx, vy] = KIND[k]; bits.push({ k, x, y, vx: rand(-sx, sx), vy: vy * rand(.7, 1.2), t: 0, life, s: rand(.7, 1.3), r: rand(0, 6), w: rand(-3, 3), ...more }); }
 function shoot(b) { const s = scaleOf(b), x = b.x + b.dir * 8 * s, y = b.y - b.h - 56 * s, a = Math.atan2(mouse.y - y, mouse.x - x); b.kick = 1; air('dart', x + cos(a) * 85 * s, y + sin(a) * 85 * s, { vx: cos(a) * 1150, vy: sin(a) * 1150, r: a, w: 0, c: COL[b.i] }); }
 const DRAW = {
   bubble: b => { const r = 16 * b.s; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#ffffff40'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#ffffffdd'; g.stroke(); g.beginPath(); g.arc(-r * .35, -r * .35, r * .25, 0, 7); g.fillStyle = '#fff'; g.fill(); },
@@ -294,7 +330,7 @@ const DRAW = {
   bit: b => { g.rotate(b.r + b.t * 8); g.fillStyle = b.c ?? '#f8d12f'; g.fillRect(-6, -4, 12, 8); },
   dart: b => { g.rotate(b.r); g.lineWidth = 2.5; g.strokeStyle = INK; g.fillStyle = '#f8d12f'; g.fillRect(-26, -6, 30, 12); g.strokeRect(-26, -6, 30, 12); g.fillStyle = b.c; g.beginPath(); g.arc(6, 0, 8, 0, 7); g.fill(); g.stroke(); },
 };
-const scaleOf = b => (1.02 + (clamp(b.y, 640, 820) - 640) / 180 * .28) * b.grow * (A().pb === DINO ? .92 : 1);
+const scaleOf = b => A().mech ? 1.7 : (1.02 + (clamp(b.y, 640, 820) - 640) / 180 * .28) * b.grow * (A().pb === DINO ? .92 : 1);
 
 function limbTo(parts, s, h, len, side) {
   const dx = h[0] - s[0], dy = h[1] - s[1], d = Math.hypot(dx, dy) || 1, bend = Math.sqrt(Math.max(0, len * len - d * d)) / 2 * side, c = [(s[0] + h[0]) / 2 - dy / d * bend, (s[1] + h[1]) / 2 + dx / d * bend], at = `M${s}Q${c} ${h}`, k = .5, m = [s[0] + (c[0] - s[0]) * k, s[1] + (c[1] - s[1]) * k], n = [c[0] + (h[0] - c[0]) * k, c[1] + (h[1] - c[1]) * k];
@@ -307,25 +343,26 @@ const mover = (list, b) => { for (const e of list) { const d = e.dataset, p = b.
   else { const w = n => sin(clock * 9 + n) * 6; e.firstChild.setAttribute('d', `M80 140Q100 148 120 140Q${146 + w(0)} 176 ${142 + w(1)} ${216 + w(2)}Q${120 + w(2)} ${206 + w(3)} 100 ${218 + w(3)}T${58 + w(4)} ${216 + w(5)}Q${54 + w(5)} 176 80 140Z`); } } };
 
 function moveBoy(b, dt) {
-  const a = A(), side = b.i ? 1 : -1, off = Math.min(a.off ?? 100, cam.w * .24); let tx, ty, fast = a.fast ?? 460;
-  if (a.spots) [tx, ty] = a.spots[b.i];
+  const a = A(), side = b.i ? 1 : -1, off = Math.min(a.off ?? 100, cam.w * .24); let tx, ty, fast = place === 'city' ? Math.max(680, a.fast ?? 0) : a.fast ?? 460;
+  if (a.mech) [tx, ty] = mechGoal(b, off);
+  else if (a.spots) [tx, ty] = a.spots[b.i];
   else if (ball) { tx = ball.x + side * 80; ty = clamp(ball.y + b.i * 6, 660, 815); }
-  else { tx = clamp(mouse.x, 100 + off, 1500 - off) + side * off; ty = a.fly ? clamp(mouse.y + 110, Math.min(780, cam.y + 130 / innerHeight * cam.h + 275), 815) + b.i * 4 : clamp(mouse.y + 90, 690, 806) + b.i * 8; }
-  const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, want = d < 6 ? 0 : Math.min(d * 4, fast), k = Math.min(1, dt * 7);
+  else { tx = clamp(mouse.x, 100 + off, wide() - 100 - off) + side * off; ty = a.fly ? clamp(mouse.y + 110, Math.min(780, cam.y + 130 / innerHeight * cam.h + 275), 815) + b.i * 4 : clamp(mouse.y + 90, 690, 806) + b.i * 8; }
+  const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, want = d < 6 ? 0 : Math.min(d * 4, fast), k = Math.min(1, dt * (a.mech ? 3 : 7));
   b.vx += (dx / d * want - b.vx) * k; b.vy += (dy / d * want - b.vy) * k; b.x += b.vx * dt; b.y += b.vy * dt; b.speed = Math.hypot(b.vx, b.vy); b.phase += b.speed * dt * (b.vx * b.dir < -20 ? -1 : 1);
   if (b.h > 0 || b.vh) { b.vh -= 1900 * dt; b.h += b.vh * dt; if (b.h <= 0) b.h = b.vh = 0; }
   b.kick = Math.max(0, b.kick - dt * 4);
   if (a.spots) b.dir = b.i ? -1 : 1; else if (a.each && b.speed < 60) b.dir = -side; else if (Math.abs(b.vx) > 60 && !a.aim) b.dir = Math.sign(b.vx); else if (Math.abs(mouse.x - b.x) > 40) b.dir = Math.sign(mouse.x - b.x);
-  const s = scaleOf(b), hx = b.x, hy = b.y - 122 * s, lx = mouse.x - hx, ly = mouse.y - hy, l = Math.hypot(lx, ly) || 1, f = Math.min(1, l / 170), q = Math.min(1, dt * 12);
-  b.lx += (lx / l * f - b.lx) * q; b.ly += (ly / l * f - b.ly) * q; b.aim = Math.atan2(mouse.y - (b.y - 56 * s), (mouse.x - b.x) * b.dir); // eyes and aim both go to the mouse
+  const s = scaleOf(b), hx = b.x, hy = b.y - b.seat - 122 * s, lx = mouse.x - hx, ly = mouse.y - hy, l = Math.hypot(lx, ly) || 1, f = Math.min(1, l / 170), q = Math.min(1, dt * 12);
+  b.lx += (lx / l * f - b.lx) * q; b.ly += (ly / l * f - b.ly) * q; b.aim = Math.atan2(mouse.y - (b.y - b.seat - 56 * s), (mouse.x - b.x) * b.dir); // eyes and aim both go to the mouse
 }
 function drawBoy(b) {
   const a = A(), base = { hl: [72, 178], hr: [128, 178], fl: [90, 209], fr: [110, 209], up: 0, ox: 0, rot: 0, pivot: 186, sx: 1, sy: 1, head: 0, vrot: 0, vpivot: [100, 200], eyes: 'open', mouth: 'smile', spin: 1, hang: 0 };
   let p = b.p = { ...base, ...a.pose(b, clock) }; const s = scaleOf(b), q = b.q;
   if (lift) p = { ...p, eyes: 'wide', mouth: 'big' };
   b.air = (b.air ?? 0) + ((lift ? 170 + sin(clock * 3 + b.i * 2) * 26 : 0) - (b.air ?? 0)) * .06;
-  const jump = a.spots ? b.h * .25 : b.h, y = b.y - jump - b.air, flat = Math.abs(p.spin) < .12 ? .12 * Math.sign(p.spin || 1) : p.spin;
-  b.el.setAttribute('transform', `translate(${b.x} ${b.y})`); q.shade.setAttribute('visibility', a.swim ? 'hidden' : 'visible'); q.shade.setAttribute('transform', `translate(0 ${a.fly ? Math.max(0, 800 - b.y) : 0}) scale(${s * (a.fly ? clamp(b.y / 800, .4, 1) : 1)})`);
+  const jump = a.spots ? b.h * .25 : b.h, y = b.y - jump - b.air - b.seat, flat = Math.abs(p.spin) < .12 ? .12 * Math.sign(p.spin || 1) : p.spin;
+  b.el.setAttribute('transform', `translate(${b.x} ${b.y})`); q.shade.setAttribute('visibility', a.swim || a.mech ? 'hidden' : 'visible'); q.shade.setAttribute('transform', `translate(0 ${a.fly ? Math.max(0, 800 - b.y) : 0}) scale(${s * (a.fly ? clamp(b.y / 800, .4, 1) : 1)})`);
   q.all.setAttribute('transform', `translate(0 ${y - b.y}) rotate(${b.air > 8 ? sin(clock * 2.4 + b.i * 3) * 24 : 0} 0 ${-100 * s}) scale(${s * b.dir * flat} ${s}) rotate(${p.vrot} ${p.vpivot[0] - 100} ${p.vpivot[1] - 212}) translate(-100 -212)`);
   q.body.setAttribute('transform', `translate(${p.ox} ${-p.up}) rotate(${p.rot} 100 ${p.pivot}) translate(100 212) scale(${p.sx} ${p.sy}) translate(-100 -212)`);
   if (a.vjump) q.pb.setAttribute('transform', p.boardSpin ? `translate(100 196) scale(1 ${cos(b.h / 9)}) translate(-100 -196)` : '');
@@ -338,7 +375,7 @@ function drawBoy(b) {
   for (const e of b.pupils) e.setAttribute('transform', `translate(${lx * 6} ${ly * 6.5})`);
   const blink = p.eyes === 'open' && (clock + b.i * 1.3) % 3.7 < .13; q.eyes.setAttribute('transform', blink ? 'translate(0 90) scale(1 .1)' : '');
   mover(b.mv, b);
-  const head = (a.top ?? 226 + Math.max(0, p.up)) * s; b.tag.setAttribute('transform', `translate(${b.x} ${Math.max(cam.y + 130 / innerHeight * cam.h, y - head)}) scale(${cam.w < 700 ? 1.1 : 1})`);
+  const head = (a.top ?? 226 + Math.max(0, p.up)) * s; b.tag.setAttribute('transform', `translate(${b.x} ${Math.max(cam.y + 130 / innerHeight * cam.h, y - head)}) scale(${place === 'city' ? Math.max(1, cam.w / innerWidth * .9) : cam.w < 700 ? 1.1 : 1})`);
   const sp = b.tag.firstChild; if (b.say && b.said !== b.say) { b.said = b.say; const x = sp.lastChild; x.textContent = b.say[0]; const w = x.getComputedTextLength() + 36; sp.firstChild.setAttribute('width', w); sp.firstChild.setAttribute('x', -w / 2); } sp.setAttribute('visibility', b.say ? 'visible' : 'hidden');
 }
 function kickBall(dt) {
@@ -346,26 +383,30 @@ function kickBall(dt) {
   if (b.x < 60 || b.x > 1540) { b.vx *= -1; b.x = clamp(b.x, 60, 1540); } b.y = clamp(b.y, 680, 815);
   for (const p of BOYS) if (p.kick === 0 && b.h < 70 && Math.abs(p.x - b.x) < 105 && Math.abs(p.y - b.y) < 60 && Math.hypot(b.vx, b.vy) < 260) { p.kick = 1; const dx = clamp(mouse.x, 80, 1520) - b.x, dy = clamp(mouse.y, 680, 810) - b.y; b.vx = clamp(dx * 1.5, -900, 900); b.vy = clamp(dy * 1.4, -300, 300); b.vh = 420 + Math.abs(dx) * .25; break; }
 }
+let sharp = 2, slowFrames = 0; // if frames come too slowly, the canvases get a little less sharp instead of the game getting jerky
+function pace(ms) { if (ms > 150) return; slowFrames = clamp(slowFrames + (ms > 24 ? 1 : -1), 0, 90); if (slowFrames === 90 && sharp > 1.25) { sharp -= .25; slowFrames = 0; } }
 function drawAir(dt) {
-  const r = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * r), H = Math.round(innerHeight * r), k = W / cam.w; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const base = () => g.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); base(); g.lineCap = g.lineJoin = 'round';
+  const r = Math.min(sharp, devicePixelRatio || 1), W = Math.round(innerWidth * r), H = Math.round(innerHeight * r), k = W / cam.w; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const base = () => g.setTransform(k, 0, 0, k, -cam.x * k, -(cam.y + cam.j) * k); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); base(); g.lineCap = g.lineJoin = 'round'; if (place === 'city') cityFront();
   for (const b of balloons) { b.y -= b.s * dt; const x = b.x + sin(clock * 1.4 + b.s) * 14; if (b.y < cam.y - 80) b.y = 980; g.lineWidth = 2.5; g.strokeStyle = INK; g.beginPath(); g.moveTo(x, b.y + 38); g.quadraticCurveTo(x + 12, b.y + 66, x - 4, b.y + 96); g.stroke(); g.beginPath(); g.ellipse(x, b.y, 30, 37, 0, 0, 7); g.fillStyle = b.c; g.fill(); g.stroke(); g.beginPath(); g.ellipse(x - 11, b.y - 14, 6, 10, .4, 0, 7); g.fillStyle = '#ffffff99'; g.fill(); b.rx = x; }
   if (ball) { const y = ball.y - 26 - ball.h; g.fillStyle = '#1a102433'; g.beginPath(); g.ellipse(ball.x, ball.y + 2, 26, 7, 0, 0, 7); g.fill(); g.save(); g.translate(ball.x, y); g.rotate(ball.r); g.lineWidth = 3.5; g.strokeStyle = INK; g.fillStyle = '#fffdf6'; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); g.stroke(); g.fillStyle = INK; for (let i = 0; i < 5; i++) { g.rotate(PI * .4); g.beginPath(); g.moveTo(-6, -17); g.lineTo(6, -17); g.lineTo(9, -25); g.lineTo(-9, -25); g.fill(); } g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(sin(i * PI * .4) * 9, -cos(i * PI * .4) * 9); g.fill(); g.restore(); }
   for (const b of bits) {
-    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === 'drop' || b.k === 'bit') b.vy += 900 * dt; if (b.k === 'bubble' || b.k === 'note') b.x += sin(b.t * 3 + b.r) * .8;
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (KIND[b.k][3] ?? 0) * dt; if (b.floor && b.y > b.floor) { b.y = b.floor; b.vy *= -.35; b.vx *= .6; b.w *= .5; } if (b.k === 'bubble' || b.k === 'note') b.x += sin(b.t * 3 + b.r) * .8;
     if (b.k === 'dart') for (const n of balloons) if (Math.hypot(n.rx - b.x, n.y - b.y) < 44) { for (let i = 0; i < 12; i++) air('bit', n.rx, n.y, { c: n.c }); n.y = rand(960, 1200); n.x = rand(140, 1460); b.t = 9; }
     g.save(); g.translate(b.x, b.y); g.globalAlpha = clamp((b.life - b.t) * 3, 0, 1); DRAW[b.k](b); g.restore();
   }
-  bits = bits.filter(b => b.t < b.life);
+  bits = bits.filter(b => b.t < b.life); if (place === 'city') cityTop();
 }
 function look() { // the camera stays with the boys, and the mouse is read again because the camera moved
-  const asp = innerWidth / innerHeight, w = Math.min(1600, Math.max(560, 900 * asp)), x = clamp(midX() - w / 2, 0, 1600 - w); cam.x = cam.w === w ? cam.x + (x - cam.x) * .08 : x; cam.w = w; cam.h = w / asp; cam.y = 900 - cam.h + $('#acts').offsetHeight / innerHeight * cam.h * .72;
-  const j = shake > 0 && !calm ? sin(clock * 60) * 7 : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); mouse.x = cam.x + mouse.sx / innerWidth * cam.w; mouse.y = cam.y + mouse.sy / innerHeight * cam.h;
+  const asp = innerWidth / innerHeight, bar = $('#acts').offsetHeight / innerHeight;
+  if (place === 'city') cityCam(asp, bar);
+  else { const w = Math.min(1600, Math.max(560, 900 * asp)), x = clamp(midX() - w / 2, 0, 1600 - w); cam.x = cam.w === w ? cam.x + (x - cam.x) * .08 : x; cam.w = w; cam.h = w / asp; cam.y = 900 - cam.h + bar * cam.h * .72; }
+  const j = cam.j = shake > 0 && !calm ? sin(clock * 60) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); mouse.x = cam.x + mouse.sx / innerWidth * cam.w; mouse.y = cam.y + mouse.sy / innerHeight * cam.h;
 }
 function tick(dt) {
-  clock += dt; shake = Math.max(0, shake - dt); look(); for (const b of BOYS) moveBoy(b, dt); if (ball) kickBall(dt); A().fx?.(dt);
+  if (place === 'city') dt = cityTime(dt); clock += dt; shake = Math.max(0, shake - dt); look(); for (const b of BOYS) moveBoy(b, dt); if (ball) kickBall(dt); A().fx?.(dt); if (place === 'city') cityTick(dt);
   for (const b of BOYS) { if (b.say && (b.say[1] -= dt) < 0) b.say = null; if ((b.nextSay -= dt) < 0) { b.nextSay = rand(6, 11); if (!BOYS[1 - b.i].say) b.say = [pick(A().lines.filter(l => !/Miyaz|Yayan/.test(l) || l.includes(b.name))), 2.2]; } }
-  if (event) { event.t += dt; const k = event.t / event.time; if (k >= 1) endEvent(); else { event.tick?.(k); if (event.at) $('#visitor').setAttribute('transform', `translate(${event.at(k)})`); mover(event.mv, { phase: clock * 260, speed: 260 }); if (event.dark) $('#torch').setAttribute('gradientTransform', `translate(${mouse.x} ${mouse.y})`); } } else if ((nextEvent -= dt) < 0) startEvent(pick(surprises()));
+  if (event) { event.t += dt; const k = event.t / event.time; if (k >= 1) endEvent(); else { event.tick?.(k); if (event.at) $('#visitor').setAttribute('transform', `translate(${event.at(k)})`); mover(event.mv, { phase: clock * 260, speed: 260 }); if (event.dark) $('#torch').setAttribute('gradientTransform', `translate(${mouse.x} ${mouse.y})`); } } else if (place !== 'city' && (nextEvent -= dt) < 0) startEvent(pick(surprises()));
   if (event?.name !== 'size') for (const b of BOYS) b.grow += (1 - b.grow) * .08;
   if (act === 'dance') document.querySelectorAll('.beam').forEach((e, i) => e.setAttribute('transform', `rotate(${sin(clock * (calm ? .2 : .9) + i) * 14} 800 130)`));
   $('#clouds')?.setAttribute('transform', `translate(${sin(clock * .03) * 120} 0)`);
@@ -376,23 +417,32 @@ function tick(dt) {
 /* mouse, finger and arrow keys */
 const aimAt = e => { mouse.sx = e.clientX; mouse.sy = e.clientY; };
 addEventListener('pointermove', aimAt);
-svg.addEventListener('pointerdown', e => { aimAt(e); look(); for (const b of BOYS) { b.taps++; if (b.h === 0 && !A().fly) { b.vh = 640 + b.i * 60; b.h = .1; } } A().tap?.(); bits = bits.filter(b => b.k !== 'bubble' || Math.hypot(b.x - mouse.x, b.y - mouse.y) > 40); });
-addEventListener('keydown', e => { const m = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key]; if (!m || e.target.closest('#acts')) return; mouse.sx = clamp(mouse.sx + m[0], 0, innerWidth); mouse.sy = clamp(mouse.sy + m[1], 0, innerHeight); e.preventDefault(); });
-$('#acts').innerHTML = Object.entries(ACTS).map(([n, a]) => `<button data-act="${n}"><svg viewBox="${a.icon[0]}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.icon[1]()}</svg>${a.name}</button>`).join('');
+svg.addEventListener('pointerdown', e => { aimAt(e); look(); wakeSound(); if (place === 'city') { mouse.down = mouse.tapped = true; mouse.until = clock + .25; } for (const b of BOYS) { b.taps++; if (b.h === 0 && !A().fly && (place !== 'city' || A().jump)) { b.vh = 640 + b.i * 60; b.h = .1; } } A().tap?.(); bits = bits.filter(b => b.k !== 'bubble' || Math.hypot(b.x - mouse.x, b.y - mouse.y) > 40); });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { mouse.down = false; });
+addEventListener('keyup', e => { if (e.key === ' ') mouse.down = false; });
+addEventListener('keydown', e => { if (e.key === ' ' && place === 'city' && !e.target.closest('button')) { mouse.down = mouse.tapped = true; mouse.until = clock + .25; wakeSound(); e.preventDefault(); return; } const m = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key]; if (!m || e.target.closest('#acts')) return; mouse.sx = clamp(mouse.sx + m[0], 0, innerWidth); mouse.sy = clamp(mouse.sy + m[1], 0, innerHeight); e.preventDefault(); });
+const icon = a => `<svg viewBox="${a.icon[0]}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.icon[1]()}</svg>`;
+function menu() { // in the city the same things are powers, and some are still locked
+  const list = place === 'city' ? POWERS.map(n => [n, CA[n], !have(n)]) : Object.entries(ACTS), x = $('#acts').scrollLeft;
+  $('#acts').innerHTML = list.map(([n, a, locked]) => `<button data-act="${n}" aria-pressed="${n === act}"${locked ? ' disabled' : ''}>${icon(a)}${locked ? `Locked: ${a.at}%` : a.name}</button>`).join(''); $('#acts').scrollLeft = x;
+}
 $('#acts').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.act); };
 $('#acts').addEventListener('wheel', e => { if (!e.deltaX) { $('#acts').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-$('#door').onclick = travel;
+$('#door').onclick = travel; $('#smash').onclick = () => toCity();
 $('#wow').onclick = () => { go(pick(Object.keys(ACTS).filter(n => n !== act && n !== 'hang'))); setTimeout(() => startEvent(pick(surprises())), 700); };
 
+</script>
+<script src="city.js?v=6"></script>
+<script>
 go('hang');
-let last = performance.now(); const loop = now => { tick(Math.min(.04, (now - last) / 1000)); last = now; requestAnimationFrame(loop); };
+let last = performance.now(); const loop = now => { pace(now - last); tick(Math.min(.04, (now - last) / 1000)); last = now; requestAnimationFrame(loop); };
 // Self-check: open index.html#check. It runs every activity and every surprise, and says so in the console and the tab title.
 if (location.hash === '#check') { const bad = []; const run = n => { for (let i = 0; i < 400; i++) { mouse.sx = (sin(i / 20) * .5 + .5) * innerWidth; if (i % 60 === 0) svg.dispatchEvent(new PointerEvent('pointerdown', { clientX: mouse.sx, clientY: mouse.sy })); tick(.03); } if (/NaN|undefined/.test(svg.innerHTML)) bad.push(n + ': broken drawing'); };
-  for (const n in ACTS) { const a = ACTS[n]; for (const where of a.place ? [a.place] : ['room', 'street']) { if (place !== where) { place = where; $('#place').innerHTML = ''; } go(n); try { run(n); } catch (e) { bad.push(n + ': ' + e.message); } } } for (const n in EVENTS) try { startEvent(n); run(n); } catch (e) { bad.push(n + ': ' + e.message); }
+  for (const n in ACTS) { const a = ACTS[n]; for (const where of a.place ? [a.place] : ['room', 'street']) { if (place !== where) { place = where; $('#place').innerHTML = ''; } go(n); try { run(n); } catch (e) { bad.push(n + ': ' + e.message); } } } place = 'room'; $('#place').innerHTML = ''; go('hang', 'room'); for (const n in EVENTS) try { startEvent(n); run(n); } catch (e) { bad.push(n + ': ' + e.message); }
+  if (EVENTS.dark.place !== 'room') bad.push('lights out must stay in the room'); checkCity(bad, run);
   document.title = bad.length ? 'CHECK FAILED' : 'check passed'; console.log(document.title, bad); }
 requestAnimationFrame(loop);
-window.boysGame = { go, startEvent, BOYS, ACTS, EVENTS, mouse }; // for trying things from the console
-}
+window.boysGame = { go, startEvent, tick, BOYS, ACTS, CA, EVENTS, mouse, cam }; // for trying things from the console
 </script>
 </body>
 </html>
