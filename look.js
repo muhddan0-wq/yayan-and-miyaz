@@ -32,7 +32,7 @@ void main(){
     for(int j=0;j<3;j++){float r=28.+float(j)*34.;nr+=d*(1.-texture2D(t,v+d*r*q/s).a);}}
   occ/=42.;float inkA=1.-solid(v)/max(c.a,.001);bool stone=mode>.5&&mode<1.5,gold=mode>1.5&&mode<2.5,cosmic=mode>2.5;
   vec2 grit=vec2(f2(u*.03+seed)-f2(u*.03+seed+vec2(.35,0)),f2(u*.03+seed)-f2(u*.03+seed+vec2(0,.35)));
-  vec3 n=normalize(vec3(nb*.085+nr*.075+grit*(stone?3.4:.7),1.)),l=normalize(vec3(-.34,.74,.58));float d=dot(n,l),sp=max(dot(n,normalize(l+vec3(0,0,1))),0.);
+  vec3 n=normalize(vec3(nb*.085+nr*.075+grit*(stone?1.9:.7),1.)),l=normalize(vec3(-.34,.74,.58));float d=dot(n,l),sp=max(dot(n,normalize(l+vec3(0,0,1))),0.);
   float lum=dot(base,vec3(.3,.59,.11));vec3 k=mix(vec3(lum),base,.9);
   float lit=smoothstep(.40,.45,d),top=smoothstep(.76,.81,d);
   float dirt=f2(u*.011+seed*3.),streak=n2(vec2(u.x*.06,u.y*.005)+seed);
@@ -118,7 +118,7 @@ let lab, labTex; // the workbench. It is made when the first serious picture is 
 function bench() { if (lab === undefined) { const c = document.createElement('canvas'); try { lab = lens(c, { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }); if (lab) { lab.c = c; labTex = lab.tex(); c.addEventListener('webglcontextlost', () => { lab = null; }); } } catch { lab = null; } } return lab; }
 function bake(n, vals, w, h) { const l = bench(); if (!l) return null; if (l.c.width !== w || l.c.height !== h) { l.c.width = w; l.c.height = h; } try { l.run(n, vals, w, h); return l.c; } catch (e) { console.warn(e.message); lab = null; return null; } }
 const RIMS = ['#ff8a4a', '#ff7a3a', '#7fd0ff', '#b79aff', '#ffc070', '#8fb8ff']; // the colour of the light behind everything, one for each size
-const MATS = [[/^(glow|stars|neb|galaxy|crack|orb|rung|sky|line|man|th-|town|sh-|mob-imp|foe-(flare|ember)|pilot|w-corn)/, -1], [/^m\d5|^cat-cloak|^beast-centi/, 3], [/^(atl|cat)|rock/, 1], [/^sol/, 2]];
+const MATS = [[/^(glow|stars|neb|galaxy|crack|orb|rung|sky|line|man|th-|town|sh-|mob-imp|foe-(flare|ember)|pilot|w-corn)/, -1], [/^m\d5|^cat-cloak|^beast-centi/, 3], [/^atl|rock/, 1], [/^sol/, 2]];
 const matOf = key => { for (const [r, m] of MATS) if (r.test(key)) return m; return 0; };
 function forge(c, q, key) { // lights picture `c`, which was painted flat
   const mode = matOf(key); if (mode < 0 || !bench()) return; const { gl } = lab; gl.bindTexture(gl.TEXTURE_2D, labTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
