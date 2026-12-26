@@ -2,7 +2,7 @@
    The boys never see the same one twice until they have seen them all. Nobody in here is ever really hurt.
    (0, 0) is the middle of the picture. `u` is 1 on an iPad on its side and smaller on narrow screens. */
 let foePics = null; // the boss, painted once at the start of an attack: normal, white and black
-const FOEBOX = { 1: [1300, -1150], 2: [2150, -760], 3: [1300, 0], 4: [2250, 60], 5: [1950, -180] }; // half its height, and its middle
+const FOEBOX = { 1: [1300, -1150], 2: [2480, -60], 3: [2350, -450], 4: [2150, -760], 5: [1300, 0], 6: [2250, 60], 7: [1950, -180] }; // half its height, and its middle
 function foeSnap() {
   const B = S.boss, [h, cy] = FOEBOX[S.n], N = 560, q = N / h, was = K, old = [B.x, B.y, B.k, B.hurt], make = () => { const c = document.createElement('canvas'); c.width = c.height = N * 2; return c; };
   const c = make(); K = c.getContext('2d'); K.setTransform(q, 0, 0, q, N, N - cy * q); K.lineCap = K.lineJoin = 'round'; still = true; [B.x, B.y, B.k, B.hurt] = [0, 0, 1, 0]; try { B.draw(); } finally { still = false; [B.x, B.y, B.k, B.hurt] = old; K = was; }
