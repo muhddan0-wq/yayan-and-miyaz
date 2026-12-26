@@ -159,7 +159,9 @@ function foreArt(main, trim, acc, fist, w, f, e) {
   rod([0, 0], [300, 0], 58 * w); if (f >= 2) pg([[-40, -80 * w], [60, -230 * w], [250, -90 * w]], acc, 9); pg([[-90, -56 * w], [30, -108 * w], [230, -96 * w], [270, -40 * w], [270, 40 * w], [230, 96 * w], [30, 108 * w], [-90, 56 * w]], main, 12); pg([[-80, 14], [270, 10], [270, 40 * w], [230, 96 * w], [30, 108 * w], [-90, 56 * w]], '#04061266', 0); pg([[40, -84 * w], [210, -76 * w], [226, -20], [56, -16]], trim, 8); pg([[80, -66 * w], [180, -62 * w], [188, -34], [88, -30]], '#14161f', 5); shineOn([[96, -48 * w], [176, -46 * w]], e, 6); seam([[20, 24], [240, 20]], [[130, 14], [126, 100 * w]]); pg([[-90, -56 * w], [-150, 0], [-90, 56 * w], [-34, 0]], acc, 8); bolt(-86, 0, 12); bolt(216, 60 * w, 8); kr(236, -70 * w, 36, 140 * w, trim, 8, 8);
   at(306, 0, 0, w, () => { pg([[-30, -56], [24, -66], [86, -50], [104, -8], [92, 44], [30, 62], [-30, 56]], fist, 10); for (const y of [-34, -6, 22]) pg([[52, y - 13], [104, y - 11], [108, y + 11], [54, y + 13]], '#8b93a5', 6); pg([[-26, 14], [30, 8], [60, 38], [34, 64], [-20, 58]], '#6b7384', 7); });
 }
-const part = (i, f, p) => art(`m${i}${f}${p}`, PART[p][0], () => { [M, Y] = [COAT[0][f - 1], COAT[1][f - 1]]; PART[p][1][i](f); }, p === 'back' ? .46 : .66);
+// the legs are painted LONG times as long, so the body stands RISE higher, and the whole mech is drawn at TRIM so that the helmet is no higher than before
+const LONG = 1.45, RISE = 800 * (LONG - 1), TRIM = 1700 / (1700 + RISE), trimMech = () => { K.scale(TRIM, TRIM); K.translate(0, -RISE); }, onMech = ([x, y]) => [x * TRIM, (y - RISE) * TRIM]; // onMech: from a place on the body to a place measured from the feet
+const part = (i, f, p) => { const [x, y, w, h] = PART[p][0], l = p === 'leg' ? LONG : 1; art(`m${i}${f}${p}`, [x, y * l, w, h * l], () => { [M, Y] = [COAT[0][f - 1], COAT[1][f - 1]]; K.scale(1, l); PART[p][1][i](f); }, p === 'back' ? .46 : .66); };
 
 /* the boys' own faces, taken from the drawings they already have, for the cockpits and the close-ups */
 const faces = {};
@@ -197,7 +199,7 @@ const face = (i, k, x, y, w, flip = 1) => { if (film()) return at(x, y + w * .05
 const SHOULDER = [430, 400], FIT = [1, .85];
 function mechArm(i, f, side, h, held) { // `h` is where the hand is
   const s = [side * SHOULDER[i], i ? -1200 : -1230], e = bend(s, h, 300, 310, -side), a = Math.atan2(h[1] - e[1], h[0] - e[0]);
-  at(s[0], s[1], Math.atan2(e[1] - s[1], e[0] - s[0]), 1, () => part(i, f, 'upper')); at(e[0], e[1], a, 1, () => part(i, f, 'fore')); if (held) at(h[0], h[1], a, 1, () => held(a)); at(s[0], s[1], 0, side, () => part(i, f, 'pad'), 1);
+  at(s[0], s[1], Math.atan2(e[1] - s[1], e[0] - s[0]), 1, () => part(i, f, 'upper')); at(e[0], e[1], a, 1, () => part(i, f, 'fore')); if (held) at(h[0], h[1], a, 1 / TRIM, () => held(a)); at(s[0], s[1], 0, side, () => part(i, f, 'pad'), 1);
 }
 function cape(i, f, t) { // torn cloth in the wind: Yayan's scarf, and a burning cape for both from star size on
   const w = n => sin(t * 3 + n) * 50, y0 = -1330;
@@ -210,7 +212,7 @@ function ringed(f, front, t) { // planet size and up: a ring of rock and light r
 /* o: {i, f, x, y, k, dir, tilt, hands: [[x, y], [x, y]], walk, bob, held: [fn, fn], look, t, white} */
 function drawMech(o) {
   const { i, f, t = clock } = o, k = o.k ?? 1, hands = o.hands ?? [[-560, -860], [560, -860]], legs = o.legs ?? [.16, -.16];
-  at(o.x, o.y, o.tilt ?? 0, k * (o.dir ?? 1), () => {
+  at(o.x, o.y, o.tilt ?? 0, k * (o.dir ?? 1), () => { trimMech();
     if (f >= 6) lit(() => glo(0, -1050, 1500, f === 7 ? ['#2f6fff', '#e0307a'][i] : ['#ffb52b', '#ff5a1f'][i], .38 + sin(t * 5) * .05));
     cape(i, f, t); at(0, -1100, 0, 1 + sin(t * 3 + i) * .015, () => { K.translate(0, 1100); part(i, f, 'back'); }); ringed(f, false, t);
     const hx = 118, hy = -800; for (const s of [-1, 1]) at(s * hx, hy, legs[s > 0 ? 1 : 0], s, () => part(i, f, 'leg'), 1);

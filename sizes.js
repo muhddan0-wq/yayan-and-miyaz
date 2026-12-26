@@ -45,8 +45,8 @@ function shatter(key, paint, cx, cy, half, x, y, k, n) { for (let i = 0; i < n; 
 let lastFlash = -9; const flashNow = (v = 1) => { if (calm || clock - lastFlash < .5) return; lastFlash = clock; flash = v; }; // never more than two a second
 
 /* ---------- what each weapon does ---------- */
-function aimHand(m, x, y) { const s = [m.side * 0 + SHOULDER[m.i], -1220], dx = (x - m.x) * m.dir / m.k - s[0], dy = (y - m.y + (m.lift ?? 0)) / m.k - s[1], l = Math.hypot(dx, dy) || 1, r = Math.min(596, Math.max(330, l)); return [s[0] + dx / l * r, s[1] + dy / l * r]; }
-const handAt = m => { const h = m.hand ?? [560, -860]; return [m.x + h[0] * m.k * m.dir, m.y - (m.lift ?? 0) + h[1] * m.k]; };
+function aimHand(m, x, y) { const s = [m.side * 0 + SHOULDER[m.i], -1220], dx = (x - m.x) * m.dir / m.k / TRIM - s[0], dy = (y - m.y + (m.lift ?? 0)) / m.k / TRIM + RISE - s[1], l = Math.hypot(dx, dy) || 1, r = Math.min(596, Math.max(330, l)); return [s[0] + dx / l * r, s[1] + dy / l * r]; }
+const handAt = m => { const h = onMech(m.hand ?? [560, -860]); return [m.x + h[0] * m.k * m.dir, m.y - (m.lift ?? 0) + h[1] * m.k]; };
 function useTool(m, dt) {
   const f = fingerFor(m), t = toolOf(m), small = m.old ? .32 : 1, pw = (m.old ? .125 : 1) * (duo() ? 1 : .56), press = m.off <= 0 && !m.drop && (f.down || f.tapped || clock < f.until), [hx, hy] = handAt(m);
   m.cd -= dt; m.kick = Math.max(0, m.kick - dt * 5); const want = press || m.charge > 0 || m.kick > 0 ? aimHand(m, f.x, f.y) : [540 + sin(clock * 2 + m.i) * 20, -880 + cos(clock * 2.3 + m.i) * 24]; m.hand ??= want; const q = Math.min(1, dt * (press ? 22 : 7)); m.hand[0] += (want[0] - m.hand[0]) * q; m.hand[1] += (want[1] - m.hand[1]) * q;
@@ -63,7 +63,7 @@ function useTool(m, dt) {
     for (const q of p) q[2] -= dt; while (p.length && p[0][2] <= 0) p.shift();
   }
 }
-const SADDLE = -200; // a rider's bent legs: how far above his feet the saddle is
+const SADDLE = -410; // a rider's bent legs: how far above his feet the saddle is
 const mouthAt = m => { const b = BEAST[toolOf(m).beast] ?? BEAST.rex, q = rideK(m); return [m.x + b.mouth[0] * q * m.dir, m.y - (m.lift ?? 0) + SADDLE * m.k + b.mouth[1] * q]; }, rideK = m => m.k * (S.n === 1 ? .56 : .8) * (m.old ? .45 : 1);
 function mount(m) { m.before = m.w === 3 ? 0 : m.w; m.w = 3; m.ride = 10; m.cd = .3; m.charge = 0; word(pick(['GIDDY UP!', 'RAAAAWR!', 'RIDE TIME!']), m.x, chestY(m) - 900 * m.k, 2); note(140, 50, .9, 'sawtooth', .2); shake = .5; for (let i = 0; i < 8; i++) air('dust', m.x + rand(-600, 600), m.y, { s: 6 }); }
 function choose(i, j) { // a tray button. In one-player mode it is for both of them
@@ -155,7 +155,7 @@ function rehearse(s) { // plays a cutscene ahead of time where nobody can see it
 
 const out3 = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3), BUILD = [['leg', 2.3, 0, 1], ['body', 3.1, 0, -1], ['back', 3.9, -1, -.6], ['armB', 4.6, -1.4, 0], ['armF', 4.9, 1.4, 0], ['head', 5.7, 0, -1.2]];
 function building(i, f, x, y, k, dir, t) { // the new mech slams together, one piece at a time
-  at(x, y, 0, k * dir, () => { const put2 = (n, fn) => { const [, at0, ox, oy] = BUILD.find(b => b[0] === n), q = out3((t - at0 + .3) / .3); if (q <= 0) return; at(ox * 2600 * (1 - q), oy * 2600 * (1 - q), (1 - q) * 1.5, 1, fn); }; const hx = 118, hy = -800;
+  at(x, y, 0, k * dir, () => { trimMech(); const put2 = (n, fn) => { const [, at0, ox, oy] = BUILD.find(b => b[0] === n), q = out3((t - at0 + .3) / .3); if (q <= 0) return; at(ox * 2600 * (1 - q), oy * 2600 * (1 - q), (1 - q) * 1.5, 1, fn); }; const hx = 118, hy = -800;
     put2('back', () => part(i, f, 'back')); put2('leg', () => { for (const s of [-1, 1]) at(s * hx, hy, s * -.16, s, () => part(i, f, 'leg'), 1); }); put2('armB', () => mechArm(i, f, -1, [-640, -960])); put2('body', () => { part(i, f, 'body'); face(i, t > 3.6 ? 'yell' : 'happy', 0, -1000, 250, dir); part(i, f, 'glass'); }); put2('head', () => part(i, f, 'head')); put2('armF', () => mechArm(i, f, 1, [470, -1780])); }, k);
 }
 function oldSelf(i, n, x, y, k, dir, spin) { if (n > 0) drawMech({ i, f: n, x, y, k, dir, tilt: spin, look: 'yell' }); else { const b = BOYS[i], was = [b.x, b.y, b.drop, b.dir, b.speed]; at(x, y, spin, k * 1.4, () => { toon = true; b.x = b.y = b.drop = b.speed = 0; b.dir = dir; robotBack(b); face(i, 'yell', 0, -985, 360); robotFront(b); toon = false; }); [b.x, b.y, b.drop, b.dir, b.speed] = was; } }
