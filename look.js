@@ -102,7 +102,8 @@ void main(){
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.42);c+=vec3(.004,.008,.022)*(1.-l);
   float vg=smoothstep(1.25,.35,length((v-.5)*vec2(1.15,1.25)));c*=mix(.52,1.,vg)*(1.-dark);
   c+=(h1(v*s+fract(time)*91.)-.5)*.035;gl_FragColor=vec4(c,1.);}`,
-  last: `precision mediump float;uniform sampler2D t,eye;varying vec2 v;void main(){vec2 e=texture2D(eye,v).rg;gl_FragColor=vec4(texture2D(t,v).rgb*clamp((e.r+.02)/(e.g+.02),.05,1.),1.);}`,
+  last: `precision mediump float;uniform sampler2D t,eye;uniform float fire;varying vec2 v;void main(){float k=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 e=texture2D(eye,v+vec2(float(x)/64.,float(y)/36.)*1.1).rg;k+=clamp((e.r+.02)/(e.g+.02),.05,1.);}k/=9.;vec3 c=texture2D(t,v).rgb;float l=dot(c,vec3(.3,.59,.11)),hot=fire*smoothstep(.55,.95,l)*smoothstep(-.06,.03,c.r-c.b);
+    gl_FragColor=vec4(mix(c*k,vec3(pow(k,.45),k*.92,k*k*.7)*l,hot*(1.-k)),1.);}`, // what is dimmed cools down like fire: white, yellow, orange
   // the flash guard: like sunglasses: r = how bright this area may be now (darker at once, brighter slowly, so nothing can flicker), g = how bright it is
   guard: `precision mediump float;uniform sampler2D t,was;uniform vec2 s;uniform float rate;varying vec2 v;
   void main(){float l=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++)l+=dot(texture2D(t,v+(vec2(float(i),float(j))-1.5)*.25/s*1.6).rgb,vec3(.25,.65,.1));l/=16.;float p=texture2D(was,v).r,d=l-p;d*=d<0.?max(rate,.75):rate;d=abs(l-p)<.012?l-p:d;gl_FragColor=vec4(p+d,l,0.,1.);}`,
@@ -111,9 +112,11 @@ void main(){
 function lens(canvas, opts) { // a small WebGL helper: programs are made the first time they are used
   const gl = canvas.getContext('webgl', opts); if (!gl) return null; const progs = {}, buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-  const prog = n => { if (progs[n]) return progs[n]; const p = gl.createProgram(); for (const [k, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG[n]]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(n + ': ' + gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return progs[n] = { p, at: {} }; };
+  gl.getExtension('KHR_parallel_shader_compile'); // making a program can take seconds, so `warm` starts it early, in the background, and nobody waits until it is needed
+  const make = n => { if (progs[n]) return progs[n]; const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG[n]]].map(([k, src]) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); return s; }); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return progs[n] = { p, at: {}, sh }; };
+  const prog = n => { const q = make(n); if (q.sh) { if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) { delete progs[n]; throw Error(n + ': ' + q.sh.map(s => gl.getShaderInfoLog(s)).join(' ')); } q.sh = null; } return q; };
   const run = (n, vals, w, h, to = null) => { const q = prog(n); gl.useProgram(q.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, w, h); let unit = 0; for (const k in vals) { const l = q.at[k] ??= gl.getUniformLocation(q.p, k), x = vals[k]; if (x instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(l, unit++); } else if (x.length === 3) gl.uniform3fv(l, x); else if (x.length === 2) gl.uniform2fv(l, x); else gl.uniform1f(l, x); } gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  return { gl, tex, run };
+  return { gl, tex, run, warm: l => l.forEach(make) };
 }
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 
@@ -135,8 +138,9 @@ const WORLDS = { // kind, light colour, dark colour, bands and storm, air
   earth: [2, '#3f8fd0', '#123a70', [0, 0, 0], '#5fb4ff'], mars: [3, '#c8693c', '#7a3018', [0, 0, 0], '#ff9a6a'],
   sun: [4, '#ffb83a', '#d8480a', [0, 0, 0], '#ff7a1a'], blue: [4, '#9fd4ff', '#2458d8', [0, 0, 0], '#4f9aff'], red: [4, '#ff8a4a', '#9a1408', [0, 0, 0], '#ff3a14'], white: [4, '#fff4d0', '#d8a050', [0, 0, 0], '#ffe0a0'],
 };
+const worldPics = location.protocol.startsWith('http') ? Object.fromEntries(Object.keys(WORLDS).map(k => { const i = new Image(); i.src = `worlds/${k}.webp`; return [k, i]; })) : {}; // the planets, painted beforehand: working one out takes some computers 6 seconds. Not from a plain file, because browsers do not let the film layer read those
 function paintWorld(kind) { // a planet with a radius of 500, lit from the top left. False without WebGL
-  const [t, a, b, c, air] = WORLDS[kind], n = 640, o = bake('planet', { kind: t, seed: kind.charCodeAt(0) % 11 + kind.length, a: rgb(a), b: rgb(b), c, air: rgb(air) }, n, n); if (!o) return false;
+  const [t, a, b, c, air] = WORLDS[kind], n = 640, ready = worldPics[kind], o = ready?.complete && ready.naturalWidth ? ready : bake('planet', { kind: t, seed: kind.charCodeAt(0) % 11 + kind.length, a: rgb(a), b: rgb(b), c, air: rgb(air) }, n, n); if (!o) return false;
   const ring = front => { K.save(); K.rotate(-.35); for (let i = 0; i < 30; i++) { const q = 640 + i * 8.4, s = seeded(i * 131 + 7)(); if (i > 17 && i < 21) continue; K.beginPath(); K.ellipse(0, 0, q, q * .23, 0, front ? 0 : PI, front ? PI : PI * 2); ink(8.8, `rgba(${200 + s * 40},${165 + s * 50},${110 + s * 50},${.35 + s * .6})`); } K.restore(); };
   if (kind === 'saturn') ring(false); K.drawImage(o, -560, -560, 1120, 1120); if (kind === 'saturn') ring(true); return true;
 }
@@ -147,7 +151,7 @@ function backdrop(key, cols, seed, city = 0) { // the sky fills the view and sli
 }
 
 /* ---------- 3: the film layer ---------- */
-const filmCv = $('#film'), FX0 = { ink: 0, inv: 0, red: 0, blur: 0, lens: 0, shock: 0, wave: 0, sat: 1, dark: 0, chroma: 0, x: 0, y: 0, hx: 0, hy: 0, cut: false, melt: 0 }; // x, y and hx, hy are places in the game world
+const filmCv = $('#film'), FX0 = { ink: 0, inv: 0, red: 0, blur: 0, lens: 0, shock: 0, wave: 0, sat: 1, dark: 0, chroma: 0, x: 0, y: 0, hx: 0, hy: 0, cut: false, melt: 0, rise: .45 }; // x, y and hx, hy are places in the game world
 let eyeT = -9, wasPlanned = false, FX = { ...FX0, x: null }, rig, filmOff = false, wave0 = null, inks = [];
 function rigUp() {
   if (rig !== undefined) return rig; try { rig = lens(filmCv, { alpha: false, antialias: false }); } catch { rig = null; } if (!rig) return rig = null; const { gl } = rig; rig.src = rig.tex(); rig.at = [];
@@ -165,7 +169,7 @@ function filmFrame(W, H) { // called after everything has been drawn
   const uv = (x, y) => [(x - cam.x) / cam.w, 1 - (y - cam.y) / cam.h], at = FX.x === null ? [.5, .5] : uv(FX.x, FX.y);
   const soft = !!S.scene?.full, E = rig.eye, planned = inks.length > 0 || clock < lastFlash + .02; if (soft && (E[2].w !== W || E[2].h !== H)) { E[2].w = W; E[2].h = H; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E[2].t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
   run('film', { t: rig.src, b1: a.t, b2: d.t,  s: [W, H], at, hole: uv(FX.hx, FX.hy), time: clock % 600, ink: FX.ink, inv: FX.inv, red: FX.red, blur: calm ? 0 : FX.blur, lens: FX.lens, shock: FX.shock, wave: calm ? 0 : FX.wave, sat: FX.sat, dark: FX.dark, chroma: FX.chroma + Math.min(1.5, shake) * .8, tint: TINTS[S.n ?? 0] }, W, H, soft ? rig.eye[2].f : null);
-  if (soft) { const cut = FX.cut || planned || wasPlanned || eyeT < clock - .3, gone = clamp(clock - eyeT, 0, .1); [E[0], E[1]] = [E[1], E[0]]; run('guard', { t: E[2].t, was: E[1].t, s: [64, 36], rate: cut ? 1 : 1 - Math.exp(-gone / (calm ? .9 : .6)) }, 64, 36, E[0].f); run('last', { t: E[2].t, eye: E[0].t }, W, H); eyeT = clock; wasPlanned = planned; }
+  if (soft) { const cut = FX.cut || planned || wasPlanned || eyeT < clock - .3, gone = clamp(clock - eyeT, 0, .1); [E[0], E[1]] = [E[1], E[0]]; run('guard', { t: E[2].t, was: E[1].t, s: [64, 36], rate: cut ? 1 : 1 - Math.exp(-gone / (calm ? .9 : FX.rise)) }, 64, 36, E[0].f); run('last', { t: E[2].t, eye: E[0].t, fire: FX.ink || FX.sat < .5 || FX.rise < .3 ? 0 : 1 }, W, H); eyeT = clock; wasPlanned = planned; }
   showFilm(true); FX = { ...FX0, x: null };
 }
 /* An impact frame: the picture turns to ink for a moment. White on black, then black on white, then back to colour.
@@ -203,3 +207,4 @@ function filmRays(x, y, r, cols, turn, n) { // instead of the rainbow behind a t
 }
 let ghost; // pictures that melt into the next one: for very fast fists (FX.melt, in seconds), and in every cutscene when there is no film layer to guard against flicker
 function softFrame(dt, W, H) { if (!S.scene?.full || FX.cut || !FX.melt && !filmOff && rig !== null) { ghost = null; return; } const same = ghost && ghost.width === W && ghost.height === H; if (!same) { ghost = document.createElement('canvas'); ghost.width = W; ghost.height = H; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (same) { g.globalAlpha = Math.exp(-dt / (FX.melt || .11)); g.drawImage(ghost, 0, 0); g.globalAlpha = 1; } const x = ghost.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0); g.restore(); }
+setTimeout(() => { if (bench()) { lab.warm(['forge', 'sky']); bake('forge', { t: labTex, s: [8, 8], q: 1, mode: 0, seed: 1, rim: [1, 1, 1] }, 8, 8); } rigUp()?.warm(['bright', 'blur', 'film', 'guard', 'last']); }, 400);
