@@ -138,7 +138,7 @@ function tinyPerson(p) { if (p.x < cam.x - 100 || p.x > cam.x + cam.w + 100) ret
 
 /* ---------- scenes: transformations, entrances and endings ---------- */
 const fillView = c => { K.fillStyle = c; K.fillRect(cam.x - 300, cam.y - 300, cam.w + 600, cam.h + 600); };
-function banner(s, y, size, c = '#fffdf6', sub) { K.font = `700 100px Gaegu,"Comic Sans MS",cursive`; const z = Math.min(size * Math.min(cam.w, cam.h * 1.5), cam.w * .92 / K.measureText(s).width * 100), x = cam.x + cam.w / 2, y0 = cam.y + cam.h * y; kt(s, x, y0, z, c, z * .2); if (sub) kt(sub, x, y0 + z * .62, z * .42, '#ffe066', z * .1); }
+function banner(s, y, size, c = '#fffdf6', sub) { K.font = fontOf(100); const z = Math.min(size * Math.min(cam.w, cam.h * 1.5), cam.w * .92 / K.measureText(s).width * 100), x = cam.x + cam.w / 2, y0 = cam.y + cam.h * y; kt(s, x, y0, z, c, z * .2); if (sub) kt(sub, x, y0 + z * .62, z * .42, '#ffe066', z * .1); }
 let card = null; const named = (...a) => { card = a; }; // drawn last, so the mechs never cover a boss's name
 const drawCard = ([s, sub, t, c = '#ff6a5a']) => { const k = Math.min(1, t * 4), q = 1 + (1 - k) * 1.4; if (t < 0) return; see(k, () => { see(.75, () => { K.fillStyle = '#12061e'; K.fillRect(cam.x - 300, cam.y + cam.h * .7, cam.w + 600, cam.h * .23); }); banner(s, .82, .13 * q, c, sub); }); };
 function playScene(o) { S.scene = { t: 0, ...o }; S.mash = S.mashNew = 0; S.shots = []; S.rays = []; for (const m of MEN) { m.charge = 0; m.trail = []; if (m.ride > 0) { m.ride = 0; m.rest = 15; m.w = m.before ?? 0; } } $('#skip').hidden = false; $('#card').hidden = true; document.body.classList.add('cine'); trays(); }
@@ -278,7 +278,7 @@ function drawFoeBig(f) {
   const point = ['flare', 'feather', 'shard', 'ice'].includes(f.k), a = point ? Math.atan2(f.y1 - f.y0, f.x1 - f.x0) : f.a; if (f.k === 'planet') { lit(() => glo(f.x, f.y, f.r * 2, f.back ? '#8fe9ff' : '#ff5fd0')); orb(f.kind, f.x, f.y, f.r, clock * 4); } else at(f.x, f.y, a, f.r / 170, () => art('foe-' + f.k, [-430, -300, 740, 600], FOE[f.k] ?? FOE_MORE[f.k], .5)); if (!f.back) { K.beginPath(); K.arc(f.x, f.y, f.r * 1.5 + sin(clock * 12) * 20, 0, 7); K.setLineDash([60, 46]); ink(20, '#ffffff'); K.setLineDash([]); }
 }
 function sizeTop() {
-  K = g; if (!S.scene) for (const m of MEN) if (m.b.say) { const q = cam.w / 1500; K.font = '700 34px Gaegu,"Comic Sans MS",cursive'; const w = K.measureText(m.b.say[0]).width + 34, x = clamp(m.x, cam.x + w * q / 2 + 40, cam.x + cam.w - w * q / 2 - 40), y = Math.max(cam.y + cam.h * .16, m.y - (m.lift ?? 0) - m.drop - 2150 * m.k); at(x, y, 0, q, () => { kp('M-8 14L0 32L10 14Z', '#fffdf6', 4); kr(-w / 2, -28, w, 45, '#fffdf6', 20, 4); kt(m.b.say[0], 0, 6, 34, INK); }); }
+  K = g; if (!S.scene) for (const m of MEN) if (m.b.say) { const q = cam.w / 1500; K.font = fontOf(34); const w = K.measureText(m.b.say[0]).width + 34, x = clamp(m.x, cam.x + w * q / 2 + 40, cam.x + cam.w - w * q / 2 - 40), y = Math.max(cam.y + cam.h * .16, m.y - (m.lift ?? 0) - m.drop - 2150 * m.k); at(x, y, 0, q, () => { kp('M-8 14L0 32L10 14Z', '#fffdf6', 4); kr(-w / 2, -28, w, 45, '#fffdf6', 20, 4); kt(m.b.say[0], 0, 6, 34, INK); }); }
   if (flash > 0 && !calm) { g.globalAlpha = Math.min(1, flash) * .85; g.fillStyle = '#fff'; g.fillRect(cam.x - 300, cam.y - 300, cam.w + 600, cam.h + 600); g.globalAlpha = 1; }
 }
 if (place === 'city') trays();

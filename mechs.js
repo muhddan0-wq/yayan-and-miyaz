@@ -1,11 +1,11 @@
 /* How the big mechs, their weapons, the robot beasts and the planets look.
    Everything is painted once into a small picture and then only moved about, which keeps the iPad fast. */
 const pics = new Map();
-function art(key, [x, y, w, h], fn, q = .42, post) { // draws picture `key`, painting it the first time
+function art(key, [x, y, w, h], fn, q = .42) { // draws picture `key`, painting it the first time
   let c = pics.get(key);
   if (!c) {
     c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * q)); c.height = Math.max(1, Math.ceil(h * q)); const was = K; K = c.getContext('2d'); K.setTransform(q, 0, 0, q, -x * q, -y * q); K.lineCap = K.lineJoin = 'round';
-    try { fn(); K.setTransform(1, 0, 0, 1, 0, 0); post?.(c, q); } finally { K = was; } pics.set(key, c);
+    const held = lamps; lamps = film() && matOf(key) >= 0 ? [] : null; try { fn(); if (lamps) { forge(c, q, key); const l = lamps; lamps = null; for (const [m, a, f] of l) { K.save(); K.setTransform(m); K.globalAlpha = a; f(); K.restore(); } } } finally { K = was; lamps = held; } pics.set(key, c);
   }
   K.drawImage(c, x, y, w, h);
 }
@@ -18,10 +18,10 @@ const seeded = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
 
 /* ---------- drawing helpers ---------- */
 const track = p => { K.beginPath(); p.forEach((q, i) => i ? K.lineTo(q[0], q[1]) : K.moveTo(q[0], q[1])); K.closePath(); };
-const pg = (p, f, w = 9, c = INK) => { track(p); if (f) { K.fillStyle = f; K.fill(); } ink(w, c); };
+const pg = (p, f, w = 9, c = INK) => { track(p); if (f) { K.fillStyle = f; K.fill(); } ink(f ? thin(w) : w, c); };
 const both = fn => { for (const s of [-1, 1]) { K.save(); K.scale(s, 1); fn(s); K.restore(); } };
-const sh = p => pg(p, '#3b2a2e2b', 0), hi = p => pg(p, '#ffffff66', 0);
-const glow = (x, y, r, c) => { const q = K.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + '00'); K.fillStyle = q; K.beginPath(); K.arc(x, y, r, 0, 7); K.fill(); };
+const sh = p => pg(p, film() ? '#04061288' : '#3b2a2e2b', 0), hi = p => pg(p, film() ? '#ffffff30' : '#ffffff66', 0);
+const glow = (x, y, r, c) => lamp(() => { const q = K.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + '00'); K.fillStyle = q; K.beginPath(); K.arc(x, y, r, 0, 7); K.fill(); });
 const plaid = (p, base, line) => { pg(p, base, 0); K.save(); track(p); K.clip(); for (let i = -20; i < 21; i++) { kl([[i * 62, -2200], [i * 62, 200]], line, 22); kl([[-1300, -1000 + i * 62], [1300, -1000 + i * 62]], line, 22); } K.restore(); pg(p, null, 9); };
 const googly = (x, y, r) => { ke(x, y, r, r, '#fffdf6', 7); ke(x + r * .2, y + r * .1, r * .55, r * .55, '#2f9be0', 0); ke(x + r * .2, y + r * .1, r * .28, r * .28, INK, 0); };
 const flamey = (x, y, w, h, c, seed = 1) => { const r = seeded(seed * 977 + 5), n = 7; K.beginPath(); K.moveTo(x - w / 2, y); for (let i = 0; i < n; i++) { const a = x - w / 2 + w * i / n, b = x - w / 2 + w * (i + 1) / n, m = 1 - Math.abs((i + .5) / n * 2 - 1); K.quadraticCurveTo(a - 10, y - h * m * .7, (a + b) / 2 + (r() - .5) * w * .2, y - h * (.35 + m * .65) * (.75 + r() * .35)); K.quadraticCurveTo(b, y - h * m * .35, b, y - h * .1); } K.lineTo(x + w / 2, y); K.closePath(); K.fillStyle = c; K.fill(); };
@@ -34,6 +34,7 @@ const ORBS = {
 const BAND = { jupiter: ['#d99a66', '#fff0d8', '#b5653a', '#f7dcb8', '#c98352', '#fff0d8', '#d9a070'], saturn: ['#e3bd74', '#fff3cf', '#d4a55c', '#fbe6b4', '#c99b50'], uranus: ['#c8f7f5', '#8fdfe2'], neptune: ['#7ba6ff', '#3d5fd0', '#8fb8ff'], venus: ['#ffe0a0', '#e0a550', '#ffd98c', '#d9923f'] };
 const LAND_ = ['M-330 -260Q-250 -380 -90 -350Q-40 -300 -110 -220Q-60 -170 -150 -90Q-190 40 -260 -20Q-350 -110 -330 -260Z', 'M-120 60Q-20 20 50 110Q90 210 20 330Q-30 440 -80 330Q-170 180 -120 60Z', 'M80 -330Q230 -400 360 -260Q440 -140 330 -80Q300 20 210 -10Q190 -90 100 -100Q40 -220 80 -330Z', 'M190 130Q300 90 350 180Q330 290 230 270Q150 210 190 130Z'];
 function paintOrb(kind) {
+  if (film() && paintWorld(kind)) return;
   const [a, b] = ORBS[kind], r = seeded(kind.length * 7919 + kind.charCodeAt(0) * 31 + kind.charCodeAt(1)), hot = ['sun', 'blue', 'red', 'white'].includes(kind), rough = kind === 'rock';
   const shape = () => { K.beginPath(); if (rough) for (let i = 0; i < 13; i++) { const q = i / 13 * PI * 2, k = 420 + r() * 90; K.lineTo(cos(q) * k, sin(q) * k); } else K.arc(0, 0, 500, 0, 7); K.closePath(); };
   if (kind === 'saturn') { K.save(); K.rotate(-.35); K.beginPath(); K.ellipse(0, 0, 830, 190, 0, PI, PI * 2); ink(120, INK); ink(100, '#d9b878'); ink(34, '#fff0c4'); K.restore(); }
@@ -47,7 +48,7 @@ function paintOrb(kind) {
   K.restore(); shape(); ink(hot ? 10 : 15, hot ? '#fff3a0' : INK);
   if (kind === 'saturn') { K.save(); K.rotate(-.35); K.beginPath(); K.ellipse(0, 0, 830, 190, 0, .04, PI - .04); ink(120, INK); ink(100, '#e6c88a'); ink(34, '#fff3cf'); K.restore(); }
 }
-const orb = (kind, x, y, r, rot = 0) => at(x, y, rot, r / 500, () => art('orb-' + kind, kind === 'saturn' ? [-900, -640, 1800, 1280] : [-560, -560, 1120, 1120], () => paintOrb(kind), .62));
+const orb = (kind, x, y, r, rot = 0) => at(x, y, film() && kind !== 'rock' ? 0 : rot, r / 500, () => art('orb-' + kind, kind === 'saturn' ? [-900, -640, 1800, 1280] : [-560, -560, 1120, 1120], () => paintOrb(kind), .62));
 const cracks = (x, y, r, lvl, c = '#ffb52b') => { if (lvl > 0) at(x, y, 0, r / 500, () => art('crack' + lvl + c, [-520, -520, 1040, 1040], () => { const q = seeded(lvl * 91 + 7); for (let i = 0; i < 2 + lvl * 2; i++) { let a = q() * 6.3, p = [[(q() - .5) * 240, (q() - .5) * 240]]; for (let j = 0; j < 5; j++) { a += (q() - .5) * 1.3; const [u, v] = p.at(-1), n = [u + cos(a) * 95, v + sin(a) * 95]; if (Math.hypot(...n) > 480) break; p.push(n); } kl(p, INK, 30); kl(p, c, 15); kl(p, '#fff6c8', 5); } }, .4)); };
 
 /* ---------- the two mechs. Feet at (0, 0), top of the horns near (0, -2000), drawn facing right ---------- */
@@ -57,14 +58,6 @@ const COAT = [ // what each of them wears, from city size to solar system size
 ];
 const RIM = ['#8fe9ff', '#ff9ad0'];
 let M = COAT[0][0], Y = COAT[1][0];
-function astral(i) { // solar system size: a see-through body with stars inside it and a bright edge
-  return (c, q) => {
-    const W = c.width, H = c.height, copy = document.createElement('canvas'); copy.width = W; copy.height = H; const x = copy.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = RIM[i]; x.fillRect(0, 0, W, H);
-    K.globalCompositeOperation = 'source-atop'; const g1 = K.createLinearGradient(0, 0, W, H); for (const [k, v] of i ? [[0, '#4a0f6add'], [.5, '#b0206acc'], [1, '#1a0f4add']] : [[0, '#0f1f6add'], [.5, '#2f6fe0bb'], [1, '#2a0f5add']]) g1.addColorStop(k, v); K.fillStyle = g1; K.globalAlpha = .8; K.fillRect(0, 0, W, H); K.globalAlpha = 1;
-    const r = seeded(W * 3 + H + i); for (let n = 0; n < W * H / 900; n++) { K.fillStyle = r() < .2 ? '#ffe9a8' : '#ffffff'; const s = r() < .08 ? 3 : 1.2; K.globalAlpha = .5 + r() * .5; K.fillRect(r() * W, r() * H, s, s); } K.globalAlpha = 1;
-    K.globalCompositeOperation = 'destination-over'; const d = Math.max(1.5, 9 * q); for (let n = 0; n < 8; n++) K.drawImage(copy, cos(n * PI / 4) * d, sin(n * PI / 4) * d); K.globalCompositeOperation = 'source-over';
-  };
-}
 const PART = {
   back: [[-1500, -2150, 3000, 2000], [(f) => { // Miyaz: wings
     both(() => {
@@ -140,7 +133,7 @@ function foreArt(main, trim, elbow, fist, w, f) {
   kl([[0, 0], [310, 0]], INK, 70 * w); kl([[0, 0], [310, 0]], '#8d93a3', 54 * w); if (f >= 2) pg([[-20, -70 * w], [120, -190 * w], [230, -80 * w]], trim, 9); pg([[-70, -60 * w], [40, -96 * w], [250, -74 * w], [268, 0], [250, 74 * w], [40, 96 * w], [-70, 60 * w]], main, 11); pg([[40, 96 * w], [250, 74 * w], [262, 30], [20, 40 * w]], '#3b2a2e2b', 0); pg([[60, -60 * w], [200, -50 * w], [190, -14], [70, -14]], trim, 7); pg([[-70, -60 * w], [-130, 0], [-70, 60 * w], [-20, 0]], elbow, 8);
   at(310, 0, 0, 1.05 * w, () => { kp('M-36 -62H30Q78 -58 80 -8Q78 56 26 60H-36Z', fist, 9); for (const y of [-26, 4, 32]) kl([[22, y], [70, y]], INK, 8); kp('M-30 26Q10 14 34 40Q26 66 -4 62Z', trim, 8); });
 }
-const part = (i, f, p) => art(`m${i}${f}${p}`, PART[p][0], () => { [M, Y] = [COAT[0][f - 1], COAT[1][f - 1]]; PART[p][1][i](f); }, .42, f === 5 && p !== 'glass' ? astral(i) : null);
+const part = (i, f, p) => art(`m${i}${f}${p}`, PART[p][0], () => { [M, Y] = [COAT[0][f - 1], COAT[1][f - 1]]; PART[p][1][i](f); }, .6);
 
 /* the boys' own faces, taken from the drawings they already have, for the cockpits and the close-ups */
 const faces = {};
@@ -230,7 +223,7 @@ const BEAST = {
     const p = [[-1500, 420], [-1160, 260], [-800, 320], [-440, 190], [-60, 230], [320, 130], [690, 60], [1030, -90]]; p.forEach(([x, y], i) => { for (const s of [-60, 60]) { kl([[x + s, y + 120], [x + s * 2.2, y + 330], [x + s * 1.3, y + 470]], INK, 48); kl([[x + s, y + 120], [x + s * 2.2, y + 330], [x + s * 1.3, y + 470]], '#ffb52b', 28); } }); kp('M-1680 420Q-1900 360 -1740 520Z', '#ff8a2b', 0); flamey(-1600, 500, 200, 260, '#ff8a2b', 3);
     p.forEach(([x, y], i) => { ke(x, y, 230, 190, i % 2 ? '#3f7bff' : '#e0307a', 15); ke(x, y - 40, 120, 74, '#ffffff55', 0); kr(x - 50, y - 270, 100, 110, '#dff2ff', 26, 11); ke(x, y + 20, 40, 40, '#ffb52b', 8); }); ke(1280, -230, 270, 240, '#1b1f5c', 16); shine(1360, -290, 70, '#ff9ae0'); shine(1200, -300, 46, '#ff9ae0'); pg([[1380, -110], [1610, -20], [1450, 60]], '#fffdf6', 10); pg([[1240, -70], [1400, 90], [1230, 110]], '#fffdf6', 10); for (const [x, y] of [[1500, -640], [1220, -680]]) { kl([[1300, -430], [x, y]], INK, 40); kl([[1300, -430], [x, y]], '#ffb52b', 20); ke(x, y, 40, 40, '#ff9ae0', 9); } } },
 };
-const beast = n => art('beast-' + n, BEAST[n].box, BEAST[n].art, .4, n === 'centipede' ? astral(1) : null);
+const beast = n => art('beast-' + n, BEAST[n].box, BEAST[n].art, .4);
 
 /* ---------- big effects ---------- */
 function sunburst(x, y, r, cols, turn = 0, n = 32) { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + turn, w = PI / n * (.55 + (i * 7 % 5) * .09); K.beginPath(); K.moveTo(x, y); K.lineTo(x + cos(a - w) * r, y + sin(a - w) * r); K.lineTo(x + cos(a + w) * r, y + sin(a + w) * r); K.closePath(); K.fillStyle = cols[i % cols.length]; K.fill(); } }

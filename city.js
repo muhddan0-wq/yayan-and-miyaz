@@ -7,12 +7,12 @@ let size = 0; // 0 is the town. The bigger sizes live in sizes.js
 
 /* ---------- canvas drawing helpers, same pencil look ---------- */
 const kept = new Map(), pathOf = d => { let p = kept.get(d); if (!p) { if (kept.size > 1500) kept.clear(); kept.set(d, p = new Path2D(d)); } return p; };
-const ink = (w, c = INK) => { if (w) { K.lineWidth = w; K.strokeStyle = c; K.stroke(); } };
-const kp = (d, f, w = 5, c = INK) => { const p = pathOf(d); if (f) { K.fillStyle = f; K.fill(p); } if (w) { K.lineWidth = w; K.strokeStyle = c; K.stroke(p); } };
-const kr = (x, y, w, h, f, r = 0, lw = 5, c = INK) => { K.beginPath(); if (r && K.roundRect) K.roundRect(x, y, w, h, r); else K.rect(x, y, w, h); if (f) { K.fillStyle = f; K.fill(); } ink(lw, c); };
-const ke = (x, y, a, b, f, lw = 5, c = INK) => { K.beginPath(); K.ellipse(x, y, a, b, 0, 0, 7); if (f) { K.fillStyle = f; K.fill(); } ink(lw, c); };
+const ink = (w, c = INK) => { if (w) { K.lineWidth = w; K.strokeStyle = edge(c); K.stroke(); } };
+const kp = (d, f, w = 5, c = INK) => { const p = pathOf(d); if (f) { K.fillStyle = f; K.fill(p); } if (w) { K.lineWidth = f ? thin(w) : w; K.strokeStyle = edge(c); K.stroke(p); } };
+const kr = (x, y, w, h, f, r = 0, lw = 5, c = INK) => { K.beginPath(); if (r && K.roundRect) K.roundRect(x, y, w, h, r); else K.rect(x, y, w, h); if (f) { K.fillStyle = f; K.fill(); } ink(f ? thin(lw) : lw, c); };
+const ke = (x, y, a, b, f, lw = 5, c = INK) => { K.beginPath(); K.ellipse(x, y, a, b, 0, 0, 7); if (f) { K.fillStyle = f; K.fill(); } ink(f ? thin(lw) : lw, c); };
 const kl = (pts, c, w) => { K.beginPath(); pts.forEach((p, i) => i ? K.lineTo(p[0], p[1]) : K.moveTo(p[0], p[1])); ink(w, c); };
-const kt = (s, x, y, size, f = '#fffdf6', edge = 0) => { K.font = `700 ${size}px Gaegu,"Comic Sans MS",cursive`; K.textAlign = 'center'; if (edge) { K.lineWidth = edge; K.strokeStyle = INK; K.strokeText(s, x, y); } K.fillStyle = f; K.fillText(s, x, y); };
+const kt = (s, x, y, size, f = '#fffdf6', edge = 0) => { K.font = fontOf(size); K.textAlign = 'center'; if (edge) { K.lineWidth = edge; K.strokeStyle = INK; K.strokeText(s, x, y); } K.fillStyle = f; K.fillText(s, x, y); };
 const at = (x, y, rot, kx, fn, ky = Math.abs(kx)) => { K.save(); K.translate(x, y); if (rot) K.rotate(rot); if (kx !== 1 || ky !== 1) K.scale(kx, ky); fn(); K.restore(); };
 const bone = (a, m, b, w, c) => { kl([a, m, b], INK, w + 16); kl([a, m, b], c, w); };
 const bend = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = clamp(Math.hypot(dx, dy), 1, l1 + l2 - 1), n = Math.atan2(dy, dx), q = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * side; return [a[0] + cos(n + q) * l1, a[1] + sin(n + q) * l1]; };
@@ -488,7 +488,7 @@ Object.assign(DRAW, {
   dust: b => { if (size) { K = g; glo(0, 0, (22 + b.t * 48) * b.s, '#cdbfb2', .75); return; } g.globalAlpha *= .5; g.fillStyle = '#d3c6b8'; g.beginPath(); g.arc(0, 0, (13 + b.t * 34) * b.s, 0, 7); g.fill(); },
   fire: b => { const k = b.t / b.life; if (size) { K = g; const r = 44 * b.s * (k < .3 ? .5 + k * 2.4 : 1.4 - k * .6); lit(() => glo(0, 0, r * 1.5, k < .4 ? '#ffb52b' : '#ff5a1f')); if (k < .55) star8(0, 0, r * (1 - k), k < .25 ? '#ffffff' : '#ffe066', b.r); return; } g.fillStyle = FIRE[Math.min(4, Math.floor(k * 5))]; g.beginPath(); g.arc(0, 0, 25 * b.s * (k < .35 ? .5 + k * 2 : 1.35 - k * .8), 0, 7); g.fill(); },
   ring: b => { const k = b.t / b.life; g.lineWidth = 16 * (1 - k) + 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, b.R * (.25 + .75 * Math.sqrt(k)), 0, 7); g.stroke(); },
-  word: b => { const k = Math.min(1, b.t * 8), q = b.s * (k < 1 ? k * 1.3 : 1 + .3 * Math.max(0, 1 - (b.t - .125) * 8)); g.rotate(b.r); g.scale(q, q); g.font = '700 76px Gaegu,"Comic Sans MS",cursive'; g.textAlign = 'center'; g.lineWidth = 17; g.strokeStyle = INK; g.strokeText(b.say, 0, 0); g.fillStyle = '#ffe066'; g.fillText(b.say, 0, 0); },
+  word: b => { const k = Math.min(1, b.t * 8), q = b.s * (k < 1 ? k * 1.3 : 1 + .3 * Math.max(0, 1 - (b.t - .125) * 8)); g.rotate(b.r); g.scale(q, q); g.font = fontOf(76); g.textAlign = 'center'; g.lineWidth = film() ? 9 : 17; g.strokeStyle = edge(INK); g.strokeText(b.say, 0, 0); g.fillStyle = film() ? '#ffffff' : '#ffe066'; g.fillText(b.say, 0, 0); },
   slime: b => { g.beginPath(); g.arc(0, 0, 11 * b.s, 0, 7); g.fillStyle = '#a6e34a'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); },
   star: b => { g.rotate(b.r + b.t * 5); g.scale(1.6 * b.s, 1.6 * b.s); g.fillStyle = '#ffe066'; g.fill(pathOf(STAR)); },
   feathers: b => DRAW.feather(b), conf: b => { g.rotate(b.r + b.t * 6); g.fillStyle = b.c; g.fillRect(-7 * b.s, -4 * b.s, 14 * b.s, 8 * b.s * cos(b.t * 9)); },
