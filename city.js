@@ -49,15 +49,17 @@ const ROOFS = {
 };
 let builds = [], things = [], total = 1, done = 0, decals = [], news = 'WHAT A LOVELY QUIET DAY', skyline = [];
 function block(x, w, h, [sign, roof], down) {
-  const c = pick(WALL), b = { x, w, h, c, sign, roof, down, st: 0, t: 0, holes: 0, shake: 0, win: [], hp: w * h / 340 }; b.max = b.hp;
+  const c = pick(size ? TOWER : WALL), b = { x, w, h, c, sign, roof, down, st: 0, t: 0, holes: 0, shake: 0, win: [], hp: w * h / 340 }; b.max = b.hp;
   const cols = Math.floor((w - 40) / 76), rows = Math.floor((h - 236) / 92), gap = (w - cols * 48) / (cols + 1);
   for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) b.win.push({ x: gap + i * (48 + gap), y: 100 + r * 92, ok: true });
   b.stuff = Array.from({ length: Math.round(h / 40) }, (_, i) => [rand(20, w - 70), Math.floor(i / 2.3) * 92 + 92, rand(24, 54), rand(20, 52), pick(['#e0453a', '#2f9be0', '#f8d12f', '#8a53d6', '#5dbb63', '#c98a5b'])]).filter(s => s[1] < h);
   return b;
 }
 function paint(b) { // the front of a building is a picture of its own, so a bite can be taken out of it
-  const c = document.createElement('canvas'), w = b.w, h = b.h, q = b.fs ?? FS; c.width = Math.ceil((w + EDGE * 2) * q); c.height = Math.ceil((h + ROOF) * q); b.face = c; b.ctx = c.getContext('2d');
-  const was = K; K = b.ctx; K.setTransform(q, 0, 0, q, EDGE * q, ROOF * q); K.lineCap = K.lineJoin = 'round';
+  const front = size ? paintTower : paintHouse, c = document.createElement('canvas'), w = b.w, h = b.h, q = b.fs ?? FS; c.width = Math.ceil((w + EDGE * 2) * q); c.height = Math.ceil((h + ROOF) * q); b.face = c; b.ctx = c.getContext('2d');
+  const was = K; K = b.ctx; K.setTransform(q, 0, 0, q, EDGE * q, ROOF * q); K.lineCap = K.lineJoin = 'round'; front(b, w, h); K = was;
+}
+function paintHouse(b, w, h) {
   ROOFS[b.roof](w); kr(0, 0, w, h, b.c, 4, 7); K.fillStyle = '#3b2a2e1c'; K.fillRect(w - 26, 4, 22, h - 8);
   for (let i = 0; i < w * h / 9000; i++) { const x = rand(14, w - 60), y = rand(90, h - 150); kl([[x, y], [x + 22, y]], '#3b2a2e22', 5); }
   kr(-14, -14, w + 28, 26, '#fffdf6', 6, 6);
@@ -66,7 +68,6 @@ function paint(b) { // the front of a building is a picture of its own, so a bit
   const d = w / 2 - 34; kr(d, h - 112, 68, 112, '#8a5a3a', 6); ke(d + 54, h - 54, 5, 5, '#f8d12f', 3);
   for (const x of [22, w - 22 - (d - 44)]) kr(x, h - 100, d - 44, 66, '#a5e0f5', 6);
   for (let i = 0, n = Math.round((w - 8) / 34), k = (w - 8) / n; i < n; i++) { K.beginPath(); K.moveTo(4 + i * k, h - 134); K.lineTo(4 + (i + 1) * k, h - 134); K.lineTo(4 + (i + 1) * k, h - 112); K.arc(4 + (i + .5) * k, h - 112, k / 2, 0, PI); K.closePath(); K.fillStyle = i % 2 ? '#fffdf6' : '#e0453a'; K.fill(); ink(4); }
-  K = was;
 }
 const CARC = ['#e0453a', '#2f9be0', '#5dbb63', '#8a53d6', '#ff9ac4', '#f8a51e'];
 const wheelK = x => { ke(x, -20, 22, 22, '#3b3a42'); ke(x, -20, 9, 9, '#cfd6e6', 3); };

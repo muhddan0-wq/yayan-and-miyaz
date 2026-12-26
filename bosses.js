@@ -176,7 +176,7 @@ const sunBoss = () => {
         const f = S.n; for (const m of MEN) drawMech({ i: m.i, f, x: m.x * (t > 4.6 ? 1 - (t - 4.6) * .2 : 1), y: V.hh * .2 + 900 * m.k, k: m.k, dir: m.dir, look: t < 2 ? 'ouch' : t < 4.6 ? 'happy' : 'yell', white: t > 4.6 ? (t - 4.6) / 2 : 0 }); if (t > 5.2) banner('SWALLOW THE SUNLIGHT!', .16, .07); }, end: () => nextSize() }) });
   return B;
 };
-function drawSun(x, y, r, broken) { lit(() => { glo(x, y, r * 2.5, '#ff9a2b', .9); for (let i = 0; i < 12; i++) at(x, y, i * PI / 6 + clock * .15, r / 500, () => { see(.5, () => kp(`M430 -90Q760 ${sin(clock * 3 + i) * 60} 900 0Q760 ${60 + sin(clock * 2 + i) * 60} 430 90Z`, '#ff7a1f', 0)); }); }); orb('sun', x, y, r, clock * .06); cracks(x, y, r, Math.min(4, Math.ceil(broken * 4)), '#ffffff'); if (broken > .6) star8(x, y, r * (.5 + broken * .5), '#ffffffcc', clock * .5); }
+function drawSun(x, y, r, broken) { if (film()) return filmSun(x, y, r, broken); lit(() => { glo(x, y, r * 2.5, '#ff9a2b', .9); for (let i = 0; i < 12; i++) at(x, y, i * PI / 6 + clock * .15, r / 500, () => { see(.5, () => kp(`M430 -90Q760 ${sin(clock * 3 + i) * 60} 900 0Q760 ${60 + sin(clock * 2 + i) * 60} 430 90Z`, '#ff7a1f', 0)); }); }); orb('sun', x, y, r, clock * .06); cracks(x, y, r, Math.min(4, Math.ceil(broken * 4)), '#ffffff'); if (broken > .6) star8(x, y, r * (.5 + broken * .5), '#ffffffcc', clock * .5); }
 
 /* ================= STAR SIZE: SOLARIEL, HEART OF THE SUN ================= */
 const GD = '#8a5a14', gold = (x0, y0, x1, y1, l = ['#fffdf2', '#ffe9a8', '#ffb52b']) => { const q = K.createLinearGradient(x0, y0, x1, y1); l.forEach((c, i) => q.addColorStop(i / (l.length - 1), c)); return q; };

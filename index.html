@@ -99,6 +99,31 @@ header .side{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 @media(min-width:700px) and (max-width:1000px) and (min-height:600px){#acts{gap:6px;padding-left:10px;padding-right:10px}#acts button,#acts button:first-child,#acts button:last-child{height:86px;font-size:min(16px,1.76vw);line-height:.95;white-space:normal}#acts svg{height:36px;width:52px}#card{bottom:220px}}
 @media(max-width:560px){.big header .side{max-width:none;flex-wrap:nowrap;gap:6px}.big header button{font-size:15px;padding:0 10px;min-width:44px}.big #hud{top:70px}.big:not(.cine) #say,.big.duo:not(.cine) #say{bottom:auto;top:140px;margin:0;width:max-content;font-size:18px;padding:7px 14px}.big .tray button,.big.duo .tray button{font-size:11px}.big .tray canvas,.big .tray svg,.big.duo .tray canvas,.big.duo .tray svg{width:46px;height:32px}}
 @media(max-height:520px){#acts button{height:70px}#acts svg{height:28px}.big .tray{padding:4px;gap:5px;border-radius:20px}.big.duo .tray{grid-template-columns:repeat(5,minmax(0,1fr))}.big .tray button,.big.duo .tray button{height:56px;font-size:11px;padding:2px 1px 4px;border-radius:14px}.big .tray canvas,.big .tray svg,.big.duo .tray canvas,.big.duo .tray svg{height:28px}.big #say{font-size:17px;padding:6px 16px}.big #team,.big.duo #team{bottom:calc(88px + env(safe-area-inset-bottom)*.6);height:52px;font-size:24px}.big #team:disabled{height:28px;font-size:14px}.big:not(.cine) #say,.big.duo:not(.cine) #say{bottom:calc(120px + env(safe-area-inset-bottom)*.6);margin:0}.big #tip{display:none}}
+/* the serious part: dark glass, thin light lines, no more sticker buttons */
+.big{background:#05070f}
+.big header button,.big .bar,.big #say,.big .tray,.big .tray button,.big #team,.big #end,.big #sizes,.big #card{font-family:"Avenir Next Condensed","Bahnschrift","Arial Narrow",Impact,sans-serif;font-style:italic;font-weight:800;letter-spacing:.02em}
+.big header button{background:#0a0e1acc;color:#eaf4ff;border:1.5px solid #7fd0ff88;border-radius:4px;box-shadow:0 0 14px #2f8fff44,inset 0 0 12px #2f8fff33;font-size:19px;text-transform:uppercase}
+.big header button:active{transform:scale(.96);box-shadow:none}
+.big #mute svg{filter:invert(1) hue-rotate(180deg)}
+.big .bar{background:#060912cc;color:#fff;border:1.5px solid #7fd0ff99;border-radius:3px;box-shadow:0 0 16px #2f8fff44;text-transform:uppercase;text-shadow:0 1px 3px #000}
+.big .bar i{background:linear-gradient(90deg,#1f6fe0,#8fe9ff)}.big .bar.boss{border-color:#ff5a4a;box-shadow:0 0 20px #ff2d2d66}.big .bar.boss i{background:linear-gradient(90deg,#7a0a10,#ff4a2d)}
+.big #hud p{font:italic 800 17px "Avenir Next Condensed","Bahnschrift","Arial Narrow",Impact,sans-serif;text-shadow:0 1px 4px #000,0 0 8px #000}
+.big #say{background:linear-gradient(90deg,#060912ee,#101a30ee);border-left:4px solid #ff8a1f;border-radius:2px;font-size:21px;box-shadow:0 4px 24px #000a}
+.big .tray,.big .tray.p0,.big .tray.p1{background:#070b16cc;border:1.5px solid #7fd0ff66;border-radius:8px;box-shadow:0 0 24px #000a}
+.big .tray.p0{border-color:#ffc83f}.big .tray.p1{border-color:#ff4a3d}
+.big .tray button,.big .tray .old{background:linear-gradient(180deg,#1b2338,#0b101d);color:#e6eefc;border:1.5px solid #5f7599;border-radius:5px;box-shadow:inset 0 0 14px #000a}
+.big .tray button[aria-pressed=true]{background:linear-gradient(180deg,#7a4a0a,#2a1604);border-color:#ffc83f;outline:0;box-shadow:0 0 16px #ffb52b99,inset 0 0 16px #ffb52b55}
+.big .tray button:disabled{background:#0a0d16;color:#8592ab;border-color:#333d52}
+.big .tray button.new{background:linear-gradient(180deg,#1f5fa0,#0b2040)}
+.big #team{background:#060912dd;color:#fff;border:2px solid #7fd0ff;border-radius:6px;box-shadow:0 0 22px #2f8fff66;text-transform:uppercase}
+.big #team:disabled{color:#dfeaff}.big #team i{background:linear-gradient(90deg,#1f3f9a,#3f9fff)}
+.big #team.full{color:#fff;border-color:#fff;background:#ff5a1f;box-shadow:0 0 40px #ff7a1f}.big #team.full i{background:linear-gradient(90deg,#ff2d1f,#ffb52b)}
+.big #team span{text-shadow:0 2px 6px #000a}
+.big #end,.big #sizes{background:#080c18f2;color:#eaf4ff;border:2px solid #7fd0ff;border-radius:8px;box-shadow:0 0 60px #2f8fff55}
+.big #end button,.big #sizes button{background:linear-gradient(180deg,#1b2338,#0b101d);color:#eaf4ff;border:1.5px solid #5f7599;border-radius:5px;box-shadow:none}
+.big #sizes button:disabled{color:#8592ab;background:#0a0d16}.big #sizes small{color:inherit}
+.big #skip{background:#0a0e1acc;color:#eaf4ff;border:1.5px solid #7fd0ff88;border-radius:4px;box-shadow:none;font:italic 800 18px "Avenir Next Condensed","Bahnschrift","Arial Narrow",Impact,sans-serif}
+.big #fade{background:#000}
 </style>
 </head>
 <body>
