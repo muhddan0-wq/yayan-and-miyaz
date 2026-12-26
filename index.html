@@ -514,12 +514,13 @@ $('#door').onclick = travel; $('#smash').onclick = () => toCity();
 $('#wow').onclick = () => { go(pick(Object.keys(ACTS).filter(n => n !== act && n !== 'hang'))); setTimeout(() => startEvent(pick(surprises())), 700); };
 
 </script>
-<script src="look.js?v=1"></script>
-<script src="city.js?v=11"></script>
-<script src="mechs.js?v=1"></script>
-<script src="bosses.js?v=2"></script>
-<script src="mobs.js?v=1"></script>
-<script src="sizes.js?v=2"></script>
+<script src="look.js?v=2"></script>
+<script src="city.js?v=12"></script>
+<script src="mechs.js?v=2"></script>
+<script src="bosses.js?v=3"></script>
+<script src="mobs.js?v=2"></script>
+<script src="sizes.js?v=3"></script>
+<script src="combos.js?v=1"></script>
 <script>
 go('hang');
 let last = performance.now(); const loop = now => { pace(now - last); tick(Math.min(.04, (now - last) / 1000)); last = now; requestAnimationFrame(loop); };
