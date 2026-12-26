@@ -146,7 +146,7 @@ function paintWorld(kind) { // a planet with a radius of 500, lit from the top l
 }
 function backdrop(key, cols, seed, city = 0) { // the sky fills the view and slides a little when the camera moves
   const w = cam.w * 1.16, h = cam.h * 1.16, W = 960, H = Math.round(clamp(W * cam.h / cam.w, 420, 1400)), k = `sky-${key}-${Math.round(H / 60)}`;
-  if (!pics.has(k)) { const o = bake('sky', { seed, city, asp: W / H, a: rgb(cols[0]), b: rgb(cols[1]), c: rgb(cols[2]), d: rgb(cols[3]) }, W, H); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); if (o) x.drawImage(o, 0, 0); else { const s = x.createLinearGradient(0, 0, 0, H); cols.forEach((q, i) => s.addColorStop(i / 3, q)); x.fillStyle = s; x.fillRect(0, 0, W, H); } pics.set(k, c); }
+  if (!pics.has(k)) { if (spare !== null) { if (spare <= 0) { late = true; return; } spare = 0; } const o = bake('sky', { seed, city, asp: W / H, a: rgb(cols[0]), b: rgb(cols[1]), c: rgb(cols[2]), d: rgb(cols[3]) }, W, H); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); if (o) x.drawImage(o, 0, 0); else { const s = x.createLinearGradient(0, 0, 0, H); cols.forEach((q, i) => s.addColorStop(i / 3, q)); x.fillStyle = s; x.fillRect(0, 0, W, H); } pics.set(k, c); }
   const slide = clamp(cam.x / 40000, -.5, .5) * cam.w * .14; K.drawImage(pics.get(k), cam.x - cam.w * .08 - slide, cam.y - cam.h * .08, w, h);
 }
 
@@ -168,7 +168,7 @@ function filmFrame(W, H) { // called after everything has been drawn
   inkStep(); if (wave0) { const k = (clock - wave0.t) / .7; if (k > 1 || k < 0) wave0 = null; else { FX.wave = (1 - k) * wave0.s; FX.shock = k * 1.3; if (FX.x === null) { FX.x = wave0.x; FX.y = wave0.y; } } }
   const uv = (x, y) => [(x - cam.x) / cam.w, 1 - (y - cam.y) / cam.h], at = FX.x === null ? [.5, .5] : uv(FX.x, FX.y);
   const soft = !!S.scene?.full, E = rig.eye, planned = inks.length > 0 || clock < lastFlash + .02; if (soft && (E[2].w !== W || E[2].h !== H)) { E[2].w = W; E[2].h = H; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E[2].t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
-  run('film', { t: rig.src, b1: a.t, b2: d.t,  s: [W, H], at, hole: uv(FX.hx, FX.hy), time: clock % 600, ink: FX.ink, inv: FX.inv, red: FX.red, blur: calm ? 0 : FX.blur, lens: FX.lens, shock: FX.shock, wave: calm ? 0 : FX.wave, sat: FX.sat, dark: FX.dark, chroma: FX.chroma + Math.min(1.5, shake) * .8, tint: TINTS[S.n ?? 0] }, W, H, soft ? rig.eye[2].f : null);
+  run('film', { t: rig.src, b1: a.t, b2: d.t,  s: [W, H], at, hole: uv(FX.hx, FX.hy), time: clock % 600, ink: FX.ink, inv: FX.inv, red: FX.red, blur: calm ? 0 : FX.blur, lens: FX.lens, shock: FX.shock, wave: calm ? 0 : FX.wave, sat: FX.sat, dark: FX.dark, chroma: FX.chroma + (ultimate() ? Math.min(1.5, shake) * .8 : 0), tint: TINTS[S.n ?? 0] }, W, H, soft ? rig.eye[2].f : null);
   if (soft) { const cut = FX.cut || planned || wasPlanned || eyeT < clock - .3, gone = clamp(clock - eyeT, 0, .1); [E[0], E[1]] = [E[1], E[0]]; run('guard', { t: E[2].t, was: E[1].t, s: [64, 36], rate: cut ? 1 : 1 - Math.exp(-gone / (calm ? .9 : FX.rise)) }, 64, 36, E[0].f); run('last', { t: E[2].t, eye: E[0].t, fire: FX.ink || FX.sat < .5 || FX.rise < .3 ? 0 : 1 }, W, H); eyeT = clock; wasPlanned = planned; }
   showFilm(true); FX = { ...FX0, x: null };
 }

@@ -452,7 +452,7 @@ function kickBall(dt) {
 let sharp = 2, slowFrames = 0; // if frames come too slowly, the canvases get a little less sharp instead of the game getting jerky
 function pace(ms) { if (ms > 150) return; slowFrames = clamp(slowFrames + (ms > 24 ? 1 : -1), 0, 90); if (slowFrames === 90 && sharp > 1.25) { sharp -= .25; slowFrames = 0; } else if (slowFrames === 90 && size) { filmOff = true; slowFrames = 0; } } // the film layer goes last
 function drawAir(dt) {
-  const r = Math.min(sharp, devicePixelRatio || 1), W = Math.round(VW * r), H = Math.round(VH * r), k = W / cam.w; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const r = Math.min(size ? sharp * .75 : sharp, devicePixelRatio || 1), W = Math.round(VW * r), H = Math.round(VH * r), k = W / cam.w; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const base = () => g.setTransform(k, 0, 0, k, -cam.x * k, -(cam.y + cam.j) * k); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); base(); g.lineCap = g.lineJoin = 'round'; if (place === 'city') cityFront();
   for (const b of balloons) { b.y -= b.s * dt; const x = b.x + sin(clock * 1.4 + b.s) * 14; if (b.y < cam.y - 80) b.y = 980; g.lineWidth = 2.5; g.strokeStyle = INK; g.beginPath(); g.moveTo(x, b.y + 38); g.quadraticCurveTo(x + 12, b.y + 66, x - 4, b.y + 96); g.stroke(); g.beginPath(); g.ellipse(x, b.y, 30, 37, 0, 0, 7); g.fillStyle = b.c; g.fill(); g.stroke(); g.beginPath(); g.ellipse(x - 11, b.y - 14, 6, 10, .4, 0, 7); g.fillStyle = '#ffffff99'; g.fill(); b.rx = x; }
   if (ball) { const y = ball.y - 26 - ball.h; g.fillStyle = '#1a102433'; g.beginPath(); g.ellipse(ball.x, ball.y + 2, 26, 7, 0, 0, 7); g.fill(); g.save(); g.translate(ball.x, y); g.rotate(ball.r); g.lineWidth = 3.5; g.strokeStyle = INK; g.fillStyle = '#fffdf6'; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); g.stroke(); g.fillStyle = INK; for (let i = 0; i < 5; i++) { g.rotate(PI * .4); g.beginPath(); g.moveTo(-6, -17); g.lineTo(6, -17); g.lineTo(9, -25); g.lineTo(-9, -25); g.fill(); } g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(sin(i * PI * .4) * 9, -cos(i * PI * .4) * 9); g.fill(); g.restore(); }
@@ -468,10 +468,10 @@ function look() { // the camera stays with the boys, and the mouse is read again
   VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight; const asp = VW / VH, bar = ($('#trays').hidden ? $('#acts') : $('#trays')).offsetHeight / VH;
   if (place === 'city') cityCam(asp, bar);
   else { const w = Math.min(1600, Math.max(VW >= 700 ? 900 : A().spots ? 760 : 600, 810 / (1 - bar * .72) * asp)), x = clamp(midX() - w / 2, 0, 1600 - w); cam.x = cam.w === w ? cam.x + (x - cam.x) * .08 : x; cam.w = w; cam.h = w / asp; cam.y = frame(cam.h, bar, .72, 1000); }
-  const j = cam.j = shake > 0 && !calm ? sin(clock * (S.scene?.full ? 17 : 60)) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); for (const f of finger) { f.x = cam.x + f.sx / VW * cam.w; f.y = cam.y + f.sy / VH * cam.h; }
+  const j = cam.j = calm ? 0 : sin(clock * 17) * 7 * cam.w / 1300 * Math.min(1, shake); svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); for (const f of finger) { f.x = cam.x + f.sx / VW * cam.w; f.y = cam.y + f.sy / VH * cam.h; }
 }
 function tick(dt) {
-  if (place === 'city') dt = cityTime(dt); clock += dt; shake = Math.max(0, shake - dt); look(); if (size) { sizeTick(dt); drawAir(dt); return; }
+  if (place === 'city') dt = cityTime(dt); clock += dt; shake = ultimate() ? Math.max(0, shake - dt) : 0; look(); if (size) { sizeTick(dt); drawAir(dt); return; }
   for (const b of BOYS) as(b, () => moveBoy(b, dt)); if (ball) kickBall(dt); for (const b of BOYS) if (!b.i || actOf(b) !== actOf(BOYS[0])) as(b, () => A().fx?.(dt)); if (place === 'city') cityTick(dt);
   for (const b of BOYS) { if (b.say && (b.say[1] -= dt) < 0) b.say = null; if ((b.nextSay -= dt) < 0) { b.nextSay = rand(6, 11); if (!BOYS[1 - b.i].say) b.say = [pick(as(b, A).lines.filter(l => !/Miyaz|Yayan/.test(l) || l.includes(b.name))), 2.2]; } }
   if (event) { event.t += dt; const k = event.t / event.time; if (k >= 1) endEvent(); else { event.tick?.(k); if (event.at) $('#visitor').setAttribute('transform', `translate(${event.at(k)})`); mover(event.mv, { phase: clock * 260, speed: 260 }); if (event.dark) $('#torch').setAttribute('gradientTransform', `translate(${mouse.x} ${mouse.y})`); } } else if (place !== 'city' && (nextEvent -= dt) < 0) startEvent(pick(surprises()));
@@ -514,17 +514,17 @@ $('#door').onclick = travel; $('#smash').onclick = () => toCity();
 $('#wow').onclick = () => { go(pick(Object.keys(ACTS).filter(n => n !== act && n !== 'hang'))); setTimeout(() => startEvent(pick(surprises())), 700); };
 
 </script>
-<script src="look.js?v=3"></script>
-<script src="city.js?v=12"></script>
-<script src="mechs.js?v=3"></script>
-<script src="bosses.js?v=3"></script>
-<script src="mobs.js?v=3"></script>
-<script src="deepmoon.js?v=1"></script>
-<script src="sizes.js?v=4"></script>
-<script src="combos.js?v=2"></script>
+<script src="look.js?v=5"></script>
+<script src="city.js?v=13"></script>
+<script src="mechs.js?v=4"></script>
+<script src="bosses.js?v=4"></script>
+<script src="mobs.js?v=4"></script>
+<script src="deepmoon.js?v=3"></script>
+<script src="sizes.js?v=6"></script>
+<script src="combos.js?v=4"></script>
 <script>
 go('hang');
-let last = performance.now(); const loop = now => { pace(now - last); tick(Math.min(.04, (now - last) / 1000)); last = now; requestAnimationFrame(loop); };
+let last = performance.now(), even = 16.7; const loop = now => { const ms = now - last; pace(ms); if (Math.abs(ms - even) < 5) even += (ms - even) * .1; tick(Math.min(.04, (Math.abs(ms - even) < 3 ? even : ms) / 1000)); last = now; requestAnimationFrame(loop); }; // equal steps while the screen keeps its rhythm, so movement does not stutter
 // Self-check: open index.html#check. It runs every activity, every surprise and every size, and says so in the console and the tab title.
 // It takes about a minute. #check-town runs only the old game, #check-2-1,3 only sizes 1 and 3 with two players.
 const checking = location.hash.match(/^#check(?:-(town)|-([12])-([1-7,]+))?$/);

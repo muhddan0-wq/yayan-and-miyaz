@@ -21,15 +21,31 @@ const bend = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1],
 let ac = null, noise = null, lastBang = 0, save = { best: 0, won: false, quiet: false };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('boys-city') ?? '{}') }; } catch { /* a blocked or broken save just starts again */ }
 const keep = () => { try { localStorage.setItem('boys-city', JSON.stringify(save)); } catch { /* private window */ } };
+const SOUNDS = {}; let out, voices = 0; // real sci-fi sounds by Kenney (kenney.nl, free for any use). Until they have loaded, or without them, the game makes its own
 function wakeSound() {
   if (save.quiet) return; const AC = window.AudioContext ?? window.webkitAudioContext; if (!AC) return;
-  if (!ac) { ac = new AC(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (!ac) {
+    ac = new AC(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    out = ac.createGain(); out.gain.value = .6; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); // everything goes through one volume knob, and many sounds at once are held down
+    for (const n of ['pop', 'crunch', 'big', 'deep', 'zap', 'pew', 'beam', 'ray', 'clank', 'tick']) fetch(`sounds/${n}.wav`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((yes, no) => ac.decodeAudioData(b, yes, no))).then(b => { SOUNDS[n] = b; }).catch(() => { /* the home-made sounds stay */ });
+  }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-const vol = (v, d) => { const n = ac.createGain(), t = ac.currentTime; n.gain.setValueAtTime(v, t); n.gain.exponentialRampToValueAtTime(.001, t + d); n.connect(ac.destination); return n; };
+const vol = (v, d) => { const n = ac.createGain(), t = ac.currentTime; n.gain.setValueAtTime(v, t); n.gain.exponentialRampToValueAtTime(.001, t + d); n.connect(out); return n; };
 const loud = () => ac && !save.quiet && ac.state === 'running';
-function bang(v = 1, d = .5) { if (!loud() || ac.currentTime - lastBang < .05) return; const t = lastBang = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'lowpass'; f.frequency.setValueAtTime(500 + 900 * v, t); f.frequency.exponentialRampToValueAtTime(60, t + d); s.connect(f).connect(vol(Math.min(.5, .16 + v * .22), d)); s.start(t, Math.random() * .4, d); }
-function note(f0, f1, d = .15, type = 'square', v = .05) { if (!loud()) return; const t = ac.currentTime, s = ac.createOscillator(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); s.connect(vol(v, d)); s.start(t); s.stop(t + d); }
+const start = (s, t, ...more) => { voices++; s.onended = () => { voices--; }; s.start(t, ...more); };
+function sample(n, v) { if (!SOUNDS[n]) return false; const s = ac.createBufferSource(), q = ac.createGain(); s.buffer = SOUNDS[n]; s.playbackRate.value = rand(.9, 1.1); q.gain.value = v; s.connect(q).connect(out); start(s, ac.currentTime); return true; }
+function bang(v = 1, d = .5) { // small hits have to wait for each other, big ones always sound
+  const big = v >= 1.6; if (!loud() || ac.currentTime - lastBang < (big ? .12 : .16) || voices > 9 && !big) return; const t = lastBang = ac.currentTime;
+  if (d < .2 ? sample(v < .6 ? 'tick' : 'clank', .14 + v * .1) : sample(big ? 'big' : v < 1.1 ? 'pop' : 'crunch', big ? .75 : .16 + v * .16)) { if (big) sample('deep', .6); return; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'lowpass'; f.frequency.setValueAtTime(500 + 900 * v, t); f.frequency.exponentialRampToValueAtTime(60, t + d); s.connect(f).connect(vol(Math.min(.5, .16 + v * .22), d)); start(s, t, Math.random() * .4, d);
+}
+let lastZap = 0;
+function note(f0, f1, d = .15, type = 'square', v = .05) {
+  if (!loud() || voices > 12) return; const t = ac.currentTime, buzz = type === 'square' || type === 'sawtooth';
+  if (buzz && f0 >= 600 && f1 < f0 * .6) { if (t - lastZap < .09) return; lastZap = t; if (sample(d < .16 ? 'zap' : d < .32 ? 'pew' : d < .8 ? 'beam' : 'ray', d < .32 ? .22 : .34)) return; } // a buzz that falls is a laser
+  const s = ac.createOscillator(), f = ac.createBiquadFilter(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); f.type = 'lowpass'; f.frequency.value = buzz ? 1100 : 6000; s.connect(f).connect(vol(buzz ? v * .7 : v, d)); start(s, t); s.stop(t + d); // the buzzing ones are softened
+}
 const tune = l => l.forEach((f, i) => setTimeout(() => note(f, f, .22, 'triangle', .13), i * 110));
 
 /* ---------- building the city. Every place is something nobody will miss ---------- */
@@ -98,7 +114,7 @@ function add(k, x, y) { const [w, h, wt] = THING[k]; things.push({ k, x, y, w, h
 
 /* ---------- breaking things ---------- */
 Object.assign(KIND, { chunk: [2.2, 330, -520, 1300], glass: [1.1, 300, -300, 1200], dust: [1.5, 110, -60], fire: [.62, 170, -90], ring: [.45, 0, 0], word: [1, 0, -70], slime: [.9, 300, -380, 1200], star: [1.4, 260, -160], feathers: [2.4, 260, -120, 90], conf: [4, 200, -500, 260] });
-let words = 0, slow = 0, flash = 0, lastNews = '';
+let words = 0, flash = 0, lastNews = '';
 const word = (s, x, y, k = 1) => { if (clock - words < .55) return; words = clock; if (size) { const m = clamp(s.length * k * .0128, .08, .47) * cam.w; x = clamp(x, cam.x + m, cam.x + cam.w - m); } air('word', x, y, { say: s, s: k * Math.max(1, cam.w / 1700), r: rand(-.2, .2) }); };
 function boom(x, y, r, loudness = r / 160) {
   scare(x);
@@ -130,7 +146,7 @@ function hurt(b, x, y, r, pow, from) {
 }
 function collapse(b, dir) {
   for (let i = 0, n = b.topple ? 9 : 6; i < n; i++) fling(b, b.x + rand(.08, .92) * b.w, GY - b.h * rand(.3, 1));
-  b.st = 1; b.t = 0; b.dir = dir; b.topple = b.h > 600; slow = Math.max(slow, .3); shake = .7; bang(1.6, 1.3); news = `BREAKING NEWS: ${b.sign} IS GONE!`; word(b.topple ? 'TIMBER!' : 'CRASH!', b.x + b.w / 2, GY - b.h * .6, 1.5); BOYS[Math.random() < .5 ? 0 : 1].say = [pick(['Did you SEE that?!', 'Bye bye building!', 'Again! Again!', 'That was awesome!', b.topple ? 'TIMBERRR!' : 'Smashed it!']), 2];
+  b.st = 1; b.t = 0; b.dir = dir; b.topple = b.h > 600; shake = .7; bang(1.6, 1.3); news = `BREAKING NEWS: ${b.sign} IS GONE!`; word(b.topple ? 'TIMBER!' : 'CRASH!', b.x + b.w / 2, GY - b.h * .6, 1.5); BOYS[Math.random() < .5 ? 0 : 1].say = [pick(['Did you SEE that?!', 'Bye bye building!', 'Again! Again!', 'That was awesome!', b.topple ? 'TIMBERRR!' : 'Smashed it!']), 2];
   b.pile = Array.from({ length: 16 }, (_, i) => ({ x: rand(-.05, 1.05) * b.w, y: -rand(0, 34) * (1 - Math.abs(i / 8 - 1)) - rand(0, 26), w: rand(34, 96), h: rand(20, 46), r: rand(-.6, .6), c: pick([b.c, b.c, '#fffdf6', '#8d8792', '#c98a5b']) }));
 }
 function crumble(b, dt) {
@@ -215,6 +231,10 @@ const LAND = {
   star: s => { air('ring', s.x, s.y, { R: 40 }); bang(.12, .1); }, note: () => {}, saw: () => {}, board: s => boom(s.x, s.y, s.r),
   gas: s => { for (let i = 0; i < 16; i++) air('gas', s.x + rand(-150, 150), s.y + rand(-110, 110), { s: 3 }); boom(s.x, s.y, s.r, 1.8); word('PFFFFT-BOOM!', s.x, s.y - 80, 1.5); },
 };
+function between(o, draw) { // in-between frames: two fading copies on the way from where it was a moment ago, so the eye can follow fast things
+  const p = o.was ??= []; p.push([o.x, o.y, clock]); while (p.length > 2 && clock - p[0][2] > .07) p.shift(); const [x, y] = p[0], d = Math.hypot(o.x - x, o.y - y);
+  if (d > cam.w * .012) for (const k of [.35, .7]) see(k * .55, () => draw(x + (o.x - x) * k, y + (o.y - y) * k)); draw(o.x, o.y);
+}
 function moveShot(s, dt) {
   s.t += dt; const k = Math.min(1, s.t / s.d);
   if (s.k === 'quake') { s.x = s.x0 + s.dir * s.t * 1250; if ((s.next -= dt) < 0) { s.next = .06; hit(s.x, GY - rand(30, 380), 82, s.pow); const c = pick(['#ff5fa2', '#ffe066', '#5fe0c8', '#8a7bff']); for (let i = 0; i < 3; i++) air('bit', s.x, 690, { c, vy: -500 }); air('dust', s.x, 660, { s: 1.4 }); shake = Math.max(shake, .15); } return s.t < .95; }
@@ -395,7 +415,7 @@ function sceneTick(dt) {
   // the finish: one ball of energy made by both robots
   const bx = B.x, by = -800; s.arms = t < 1.9 ? [bx, by] : [bx, -1400];
   if (t < 1.9) { s.ball = [bx, by, 60 + t * 130]; for (let i = 0; i < 3; i++) { const a = rand(0, 6.3); air('star', bx + cos(a) * 700, by + sin(a) * 700, { vx: -cos(a) * 1200, vy: -sin(a) * 1200, life: .5, s: 2.6 }); } shake = .2 + t * .2; for (const b of BOYS) beams.push([...chest(b), bx, by, ['#ffd23f', '#ff4d3d'][b.i], 40]); }
-  if (now(1.9)) { s.ball = null; flash = 1.6; slow = .7; bang(2.4, 2); word('KA-BLOOOOOM!', bx, -300, 2.1); boom(bx, 100, 420, 2); for (let i = 0; i < 50; i++) air('slime', bx + rand(-300, 300), rand(-500, 600), { s: 3 }); }
+  if (now(1.9)) { s.ball = null; flash = 1.6; bang(2.4, 2); word('KA-BLOOOOOM!', bx, -300, 2.1); boom(bx, 100, 420, 2); for (let i = 0; i < 50; i++) air('slime', bx + rand(-300, 300), rand(-500, 600), { s: 3 }); }
   if (t > 1.9) { const k = clamp((t - 2) / 2.4, 0, 1); B.up = k * k * 1500 + k * 500; B.fx = sin(k * 3) * 300; B.spin = k * 16; B.fly = k * .985; if (now(2.4)) note(300, 2600, 2, 'sine', .1); }
   if (now(4.4)) { B.st = 'gone'; for (let i = 0; i < 9; i++) air('star', bx + 40, -700, { s: 4 }); note(2600, 2600, .6, 'triangle', .1); tell('Ping! He is a star now.'); }
   if (t > 5 && t < 9 && Math.random() < .8) for (let i = 0; i < 3; i++) air('conf', rand(cam.x, cam.x + cam.w), cam.y - 20, { c: pick(['#e0453a', '#f8d12f', '#2f9be0', '#5dbb63', '#ff8ac0', '#8a53d6']), s: cam.w / 900, vy: rand(100, 300) });
@@ -412,7 +432,7 @@ $('#mute').onclick = () => { save.quiet = !save.quiet; keep(); wakeSound(); mute
 function arrive(from) { // the place has just changed
   if (size) leaveSize();
   const city = place === 'city'; document.body.classList.toggle('city', city); $('#smash').hidden = city; $('#wow').hidden = city; $('#mute').hidden = $('#two').hidden = $('#map').hidden = !city; $('#card').hidden = $('#end').hidden = true; mouse.down = mouse.tapped = false; mouse.until = 0; svg.setAttribute('aria-label', city ? 'Yayan and Miyaz in the city. They smash what you point at.' : 'Yayan and Miyaz playing. They follow your mouse.');
-  shots = []; beams = []; people = []; scene = null; slow = flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
+  shots = []; beams = []; people = []; scene = null; flash = 0; for (const b of BOYS) { b.drop = b.seat = b.ouch = 0; b.punch = [0, 0]; }
   if (city) { if (!builds.length) makeCity(); if (fighting()) boss.st = 'none'; boss.foes = []; boss.off = 0; BOYS.forEach((b, i) => { b.x = 620 + i * 220; b.y = 760; }); cam.w = 0; for (let i = 0; i < 8; i++) people.push(person(rand(200, 1800), rand(636, 694))); middle(); tell('Tap or hold on what you want to smash!'); } else if (from === 'city') { BOYS.forEach((b, i) => { b.x = 1100 + i * 200; b.y = 760; }); $('#team').hidden = $('#trays').hidden = true; $('#acts').hidden = false; }
   nowRobot = false;
 }
@@ -423,7 +443,8 @@ function cityCam(asp, bar) {
   const tall = 810 / (1 - want0 * .8), want = robot ? Math.max(2160, tall * (fighting() ? 2.85 : 2.4) * asp) : Math.max(VW >= 700 ? 1250 : 1000, tall * 1.42 * asp);
   const w = first ? want : cam.w + (want - cam.w) * .05, mid = midX(), c = first ? mid - w / 2 : cam.x + (cam.w - w) / 2, goal = fighting() || scene?.k === 'finish' ? boss.x - w / 2 : clamp(c, mid - w * .68, mid - w * .32); cam.w = w; cam.h = w / asp; cam.x = clamp(c + (goal - c) * (first ? 1 : .12), 0, Math.max(0, wide() - w)); cam.y = frame(cam.h, navY, .8, robot ? 2700 : 1500);
 }
-function cityTime(dt) { if (!$('#sizes').hidden) return 0; if (slow > 0) { slow -= dt; return dt * .3; } return dt; }
+const cityTime = dt => $('#sizes').hidden ? dt : 0;
+const ultimate = () => !!S.scene?.combo || scene?.k === 'team' || scene?.k === 'finish'; // only a team attack may shake the picture
 let beat = 0, guns = [0, 0];
 function cityTick(dt) {
   const a = A(), robot = !!a.mech; if (robot !== nowRobot) { nowRobot = robot; shots = []; if (robot) { scene = { k: 'drop', t: 0 }; $('#card').hidden = true; BOYS.forEach(b => { b.drop = 3000; b.speed = 0; }); note(1200, 80, 1, 'sine', .12); } }
@@ -477,7 +498,7 @@ function cityFront() { // over the boys, under the sparks
   if (size) return sizeDraw();
   cityBack(); K = g; if (act === 'robot') BOYS.forEach(robotFront);
   for (const s of shots) if (s.k === 'tide') at(s.x, GY + 60, 0, s.dir, () => { const y = sin(clock * 9) * 12; K.globalAlpha = .93; kp('M-460 40Q-300 -120 -160 -330Q-60 -520 110 -500Q210 -480 200 -400Q130 -430 90 -350Q60 -240 180 40Z', '#4db4e6', 9); kp('M-330 40Q-200 -90 -100 -270Q-40 -400 60 -420Q0 -300 20 40Z', '#8fd6f5', 0); for (const [a, b, r] of [[110, -492, 34], [160, -470, 30], [196, -424, 28], [60, -488, 28], [186, -384, 22], [140, 20, 44], [200, 34, 34]]) ke(a, b, r, r, '#fff', 0); at(-90, -430 + y, .1, 1.8, () => { kp('M-34 8Q-40 40 0 40T38 8Q24 18 8 10Q-10 0 -34 8Z', '#f8d12f', 4); ke(12, -8, 21, 21, '#f8d12f', 4); kp('M30 -8L50 -4L31 4Z', '#ff8a2b', 3); ke(18, -13, 4, 4, INK, 0); }); });
-    else if (s.k !== 'quake' && s.t <= s.d + 2) at(s.x, s.y, 0, 1, () => SHOT[s.k](s));
+    else if (s.k !== 'quake' && s.t <= s.d + 2) between(s, (x, y) => at(x, y, 0, 1, () => SHOT[s.k](s)));
   for (const b of beams) glowLine(...b); boss.foes.forEach(drawFoe);
   if (scene?.ball) { const [x, y, r] = scene.ball; ke(x, y, r * 1.5, r * 1.5, '#ffe06655', 0); ke(x, y, r, r, '#fff3a0', 0); ke(x, y, r * .6, r * .6, '#fff', 0); }
 }

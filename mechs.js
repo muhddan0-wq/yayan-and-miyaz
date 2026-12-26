@@ -1,11 +1,13 @@
 /* How the big mechs, their weapons, the robot beasts and the planets look.
    Everything is painted once into a small picture and then only moved about, which keeps the iPad fast. */
 const pics = new Map();
+let spare = null, late = false; // in a rehearsal: how many ms of painting are left in this frame, and if a picture had to wait
 function art(key, [x, y, w, h], fn, q = .42) { // draws picture `key`, painting it the first time
   let c = pics.get(key);
   if (!c) {
+    if (spare !== null && spare <= 0) { late = true; return; } const had = spare, from = performance.now(); spare = null;
     c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * q)); c.height = Math.max(1, Math.ceil(h * q)); const was = K; K = c.getContext('2d'); K.setTransform(q, 0, 0, q, -x * q, -y * q); K.lineCap = K.lineJoin = 'round';
-    const held = lamps; lamps = film() && matOf(key) >= 0 ? [] : null; try { fn(); if (lamps) { forge(c, q, key); const l = lamps; lamps = null; for (const [m, a, f] of l) { K.save(); K.setTransform(m); K.globalAlpha = a; f(); K.restore(); } } } finally { K = was; lamps = held; } pics.set(key, c);
+    const held = lamps; lamps = film() && matOf(key) >= 0 ? [] : null; try { fn(); if (lamps) { forge(c, q, key); const l = lamps; lamps = null; for (const [m, a, f] of l) { K.save(); K.setTransform(m); K.globalAlpha = a; f(); K.restore(); } } } finally { K = was; lamps = held; spare = had; } if (spare !== null) spare -= performance.now() - from; pics.set(key, c);
   }
   K.drawImage(c, x, y, w, h);
 }
