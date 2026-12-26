@@ -461,14 +461,14 @@ function drawAir(dt) {
     if (b.k === 'dart') for (const n of balloons) if (Math.hypot(n.rx - b.x, n.y - b.y) < 44) { for (let i = 0; i < 12; i++) air('bit', n.rx, n.y, { c: n.c }); n.y = rand(960, 1200); n.x = rand(140, 1460); b.t = 9; }
     g.save(); g.translate(b.x, b.y); g.globalAlpha = clamp((b.life - b.t) * 3, 0, 1); DRAW[b.k](b); g.restore();
   }
-  bits = bits.filter(b => b.t < b.life); if (place === 'city') cityTop(); filmFrame(W, H);
+  bits = bits.filter(b => b.t < b.life); if (place === 'city') cityTop(); if (size) softFrame(dt, W, H); filmFrame(W, H);
 }
 const frame = (h, bar, k, tall) => 900 - h + bar * h * k + Math.max(0, h - tall) * .3; // on a tall screen, some of the spare room goes under their feet
 function look() { // the camera stays with the boys, and the mouse is read again because the camera moved
   VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight; const asp = VW / VH, bar = ($('#trays').hidden ? $('#acts') : $('#trays')).offsetHeight / VH;
   if (place === 'city') cityCam(asp, bar);
   else { const w = Math.min(1600, Math.max(VW >= 700 ? 900 : A().spots ? 760 : 600, 810 / (1 - bar * .72) * asp)), x = clamp(midX() - w / 2, 0, 1600 - w); cam.x = cam.w === w ? cam.x + (x - cam.x) * .08 : x; cam.w = w; cam.h = w / asp; cam.y = frame(cam.h, bar, .72, 1000); }
-  const j = cam.j = shake > 0 && !calm ? sin(clock * 60) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); for (const f of finger) { f.x = cam.x + f.sx / VW * cam.w; f.y = cam.y + f.sy / VH * cam.h; }
+  const j = cam.j = shake > 0 && !calm ? sin(clock * (S.scene?.full ? 17 : 60)) * 7 * (place === 'city' ? cam.w / 1300 * Math.min(1.6, .5 + shake * 2) : 1) : 0; svg.setAttribute('viewBox', `${cam.x} ${cam.y + j} ${cam.w} ${cam.h}`); for (const f of finger) { f.x = cam.x + f.sx / VW * cam.w; f.y = cam.y + f.sy / VH * cam.h; }
 }
 function tick(dt) {
   if (place === 'city') dt = cityTime(dt); clock += dt; shake = Math.max(0, shake - dt); look(); if (size) { sizeTick(dt); drawAir(dt); return; }
@@ -531,7 +531,7 @@ if (checking) { const bad = []; if ([...document.querySelectorAll('body,body *')
   if (!crew) { for (const n in ACTS) { const a = ACTS[n]; for (const where of a.place ? [a.place] : ['room', 'street']) { if (place !== where) { place = where; $('#place').innerHTML = ''; } go(n); try { run(n); } catch (e) { bad.push(n + ': ' + e.message); } } } place = 'room'; $('#place').innerHTML = ''; go('hang', 'room'); for (const n in EVENTS) try { startEvent(n); run(n); } catch (e) { bad.push(n + ': ' + e.message); }
   if (EVENTS.dark.place !== 'room') bad.push('lights out must stay in the room'); checkCity(bad, run); }
   if (!town) crew ? checkSizes(bad, [+crew], list.split(',').map(Number)) : checkSizes(bad);
-  document.title = bad.length ? 'CHECK FAILED' : 'check passed'; console.log(document.title, bad); }
+  document.title = bad.length ? 'CHECK FAILED' : 'check passed'; console.log(document.title, bad.join(' | ')); }
 requestAnimationFrame(loop);
 window.boysGame = { go, startEvent, tick, BOYS, ACTS, CA, EVENTS, mouse, cam }; // for trying things from the console
 </script>

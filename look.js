@@ -94,7 +94,7 @@ void main(){
   else{float ca=chroma*.004+.0007;vec2 o=(v-.5)*ca;c=vec3(pick(u+o).r,pick(u).g,pick(u-o).b);}
   if(ink>0.){
     vec2 e=1.6/s;float l00=dot(pick(u-e),vec3(.33)),l11=dot(pick(u+e),vec3(.33)),l10=dot(pick(u+vec2(e.x,-e.y)),vec3(.33)),l01=dot(pick(u+vec2(-e.x,e.y)),vec3(.33));float g=abs(l00-l11)+abs(l10-l01);
-    vec2 d=(v-at)*vec2(asp,1.);float r=length(d),a=atan(d.y,d.x);float fr=floor(time*12.);float ray=n2(vec2(a*26.,fr*3.+r*.6))*.62+n2(vec2(a*70.,fr))*.38;float rays=smoothstep(.56,.60,ray+(r-.62)*.22);
+    vec2 d=(v-at)*vec2(asp,1.);float r=length(d),a=atan(d.y,d.x);float fr=floor(time*2.);float ray=n2(vec2(a*26.,fr*3.+r*.6))*.62+n2(vec2(a*70.,fr))*.38;float rays=smoothstep(.56,.60,ray+(r-.62)*.22);
     float lum=dot(c,vec3(.36,.46,.18));float brush=n2(vec2(v.x*asp*90.,v.y*14.)+fr)*.10;
     float w=smoothstep(.30,.33,lum+brush-.05);w=max(w,smoothstep(.10,.16,g)*.0);w=mix(w,1.-w,smoothstep(.16,.24,g)*.85);w=mix(w,1.,rays*smoothstep(.22,.55,r));
     w=mix(w,1.-w,inv);vec3 k=mix(vec3(.015,.015,.02),vec3(.97),w);k=mix(k,mix(vec3(.02,.0,.01),vec3(.86,.04,.07),w),red);c=mix(c,k,ink);gl_FragColor=vec4(c,1.);return;}
@@ -102,6 +102,10 @@ void main(){
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.42);c+=vec3(.004,.008,.022)*(1.-l);
   float vg=smoothstep(1.25,.35,length((v-.5)*vec2(1.15,1.25)));c*=mix(.52,1.,vg)*(1.-dark);
   c+=(h1(v*s+fract(time)*91.)-.5)*.035;gl_FragColor=vec4(c,1.);}`,
+  last: `precision mediump float;uniform sampler2D t,eye;varying vec2 v;void main(){vec2 e=texture2D(eye,v).rg;gl_FragColor=vec4(texture2D(t,v).rgb*clamp((e.r+.02)/(e.g+.02),.05,1.),1.);}`,
+  // the flash guard: like sunglasses: r = how bright this area may be now (darker at once, brighter slowly, so nothing can flicker), g = how bright it is
+  guard: `precision mediump float;uniform sampler2D t,was;uniform vec2 s;uniform float rate;varying vec2 v;
+  void main(){float l=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++)l+=dot(texture2D(t,v+(vec2(float(i),float(j))-1.5)*.25/s*1.6).rgb,vec3(.25,.65,.1));l/=16.;float p=texture2D(was,v).r,d=l-p;d*=d<0.?max(rate,.75):rate;d=abs(l-p)<.012?l-p:d;gl_FragColor=vec4(p+d,l,0.,1.);}`,
 };
 
 function lens(canvas, opts) { // a small WebGL helper: programs are made the first time they are used
@@ -143,8 +147,8 @@ function backdrop(key, cols, seed, city = 0) { // the sky fills the view and sli
 }
 
 /* ---------- 3: the film layer ---------- */
-const filmCv = $('#film'), FX0 = { ink: 0, inv: 0, red: 0, blur: 0, lens: 0, shock: 0, wave: 0, sat: 1, dark: 0, chroma: 0, x: 0, y: 0, hx: 0, hy: 0 }; // x, y and hx, hy are places in the game world
-let FX = { ...FX0, x: null }, rig, filmOff = false, wave0 = null, inks = [];
+const filmCv = $('#film'), FX0 = { ink: 0, inv: 0, red: 0, blur: 0, lens: 0, shock: 0, wave: 0, sat: 1, dark: 0, chroma: 0, x: 0, y: 0, hx: 0, hy: 0, cut: false, melt: 0 }; // x, y and hx, hy are places in the game world
+let eyeT = -9, wasPlanned = false, FX = { ...FX0, x: null }, rig, filmOff = false, wave0 = null, inks = [];
 function rigUp() {
   if (rig !== undefined) return rig; try { rig = lens(filmCv, { alpha: false, antialias: false }); } catch { rig = null; } if (!rig) return rig = null; const { gl } = rig; rig.src = rig.tex(); rig.at = [];
   filmCv.addEventListener('webglcontextlost', () => { rig = null; showFilm(false); }); return rig;
@@ -156,14 +160,17 @@ function filmFrame(W, H) { // called after everything has been drawn
   const { gl, run } = rig, w = Math.max(2, W >> 2), h = Math.max(2, H >> 2); if (filmCv.width !== W || filmCv.height !== H) { filmCv.width = W; filmCv.height = H; for (const a of rig.at) { gl.deleteFramebuffer(a.f); gl.deleteTexture(a.t); } rig.at = [0, 1, 2, 3].map(i => { const q = i > 1 ? 3 : 1, ww = Math.ceil(w / q), hh = Math.ceil(h / q), t = rig.tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ww, hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w: ww, h: hh }; }); }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rig.src); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   const [a, b, c, d] = rig.at; run('bright', { t: rig.src, s: [w, h] }, a.w, a.h, a.f); run('blur', { t: a.t, d: [1 / a.w, 0] }, b.w, b.h, b.f); run('blur', { t: b.t, d: [0, 1 / a.h] }, a.w, a.h, a.f); run('blur', { t: a.t, d: [1.4 / c.w, 0] }, c.w, c.h, c.f); run('blur', { t: c.t, d: [0, 1.4 / c.h] }, d.w, d.h, d.f); run('blur', { t: d.t, d: [2.6 / c.w, 0] }, c.w, c.h, c.f); run('blur', { t: c.t, d: [0, 2.6 / c.h] }, d.w, d.h, d.f);
+  if (!rig.eye) rig.eye = [[64, 36], [64, 36], [2, 2]].map(([ew, eh]) => { const t = rig.tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ew, eh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; });
   inkStep(); if (wave0) { const k = (clock - wave0.t) / .7; if (k > 1 || k < 0) wave0 = null; else { FX.wave = (1 - k) * wave0.s; FX.shock = k * 1.3; if (FX.x === null) { FX.x = wave0.x; FX.y = wave0.y; } } }
   const uv = (x, y) => [(x - cam.x) / cam.w, 1 - (y - cam.y) / cam.h], at = FX.x === null ? [.5, .5] : uv(FX.x, FX.y);
-  run('film', { t: rig.src, b1: a.t, b2: d.t, s: [W, H], at, hole: uv(FX.hx, FX.hy), time: clock % 600, ink: FX.ink, inv: FX.inv, red: FX.red, blur: calm ? 0 : FX.blur, lens: FX.lens, shock: FX.shock, wave: calm ? 0 : FX.wave, sat: FX.sat, dark: FX.dark, chroma: FX.chroma + Math.min(1.5, shake) * .8, tint: TINTS[S.n ?? 0] }, W, H);
+  const soft = !!S.scene?.full, E = rig.eye, planned = inks.length > 0 || clock < lastFlash + .02; if (soft && (E[2].w !== W || E[2].h !== H)) { E[2].w = W; E[2].h = H; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E[2].t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+  run('film', { t: rig.src, b1: a.t, b2: d.t,  s: [W, H], at, hole: uv(FX.hx, FX.hy), time: clock % 600, ink: FX.ink, inv: FX.inv, red: FX.red, blur: calm ? 0 : FX.blur, lens: FX.lens, shock: FX.shock, wave: calm ? 0 : FX.wave, sat: FX.sat, dark: FX.dark, chroma: FX.chroma + Math.min(1.5, shake) * .8, tint: TINTS[S.n ?? 0] }, W, H, soft ? rig.eye[2].f : null);
+  if (soft) { const cut = FX.cut || planned || wasPlanned || eyeT < clock - .3, gone = clamp(clock - eyeT, 0, .1); [E[0], E[1]] = [E[1], E[0]]; run('guard', { t: E[2].t, was: E[1].t, s: [64, 36], rate: cut ? 1 : 1 - Math.exp(-gone / (calm ? .9 : .6)) }, 64, 36, E[0].f); run('last', { t: E[2].t, eye: E[0].t }, W, H); eyeT = clock; wasPlanned = planned; }
   showFilm(true); FX = { ...FX0, x: null };
 }
 /* An impact frame: the picture turns to ink for a moment. White on black, then black on white, then back to colour.
-   All full-screen flashes share one clock (`lastFlash`), so there are never more than two in a second, and none with reduced motion. */
-function impact(x, y, o = {}) { wave0 = { x, y, t: clock, s: o.wave ?? 1 }; if (calm || clock - lastFlash < .6) return false; lastFlash = clock; inks = [{ x, y, t: clock, a: o.a ?? .085, b: o.b ?? .1, red: o.red ?? 0 }]; return true; }
+   All full-screen flashes share one clock (`lastFlash`), so there are never more than one in a second, and none with reduced motion. */
+function impact(x, y, o = {}) { wave0 = { x, y, t: clock, s: o.wave ?? 1 }; if (calm || clock - lastFlash < 1.05) return false; lastFlash = clock; inks = [{ x, y, t: clock, a: o.a ?? .085, b: o.b ?? .1, red: o.red ?? 0 }]; return true; }
 function inkStep() { const i = inks[0]; if (!i) return; const t = clock - i.t; if (t > i.a + i.b || t < 0) { inks = []; return; } FX.ink = 1; FX.inv = t < i.a ? 0 : 1; FX.red = i.red && t >= i.a ? 1 : 0; FX.x = i.x; FX.y = i.y; }
 
 /* ---------- the city, the sky and the light of the serious part ---------- */
@@ -194,3 +201,5 @@ function filmRays(x, y, r, cols, turn, n) { // instead of the rainbow behind a t
   const q = K.createRadialGradient(x, y, 0, x, y, r * .6); q.addColorStop(0, cols[0]); q.addColorStop(.35, cols[2] ?? cols[1]); q.addColorStop(1, '#04050c'); see(.5, () => { K.fillStyle = q; K.fillRect(x - r, y - r, r * 2, r * 2); });
   lit(() => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + turn * (i % 2 ? .7 : -.4) + (i * 7 % 5) * .1, w = .006 + (i * 13 % 7) * .004; K.beginPath(); K.moveTo(x, y); K.lineTo(x + cos(a - w) * r, y + sin(a - w) * r); K.lineTo(x + cos(a + w) * r, y + sin(a + w) * r); K.closePath(); K.fillStyle = cols[i % cols.length] + (i % 3 ? '38' : '66'); K.fill(); } glo(x, y, r * .22, '#ffffff', .5); });
 }
+let ghost; // pictures that melt into the next one: for very fast fists (FX.melt, in seconds), and in every cutscene when there is no film layer to guard against flicker
+function softFrame(dt, W, H) { if (!S.scene?.full || FX.cut || !FX.melt && !filmOff && rig !== null) { ghost = null; return; } const same = ghost && ghost.width === W && ghost.height === H; if (!same) { ghost = document.createElement('canvas'); ghost.width = W; ghost.height = H; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (same) { g.globalAlpha = Math.exp(-dt / (FX.melt || .11)); g.drawImage(ghost, 0, 0); g.globalAlpha = 1; } const x = ghost.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0); g.restore(); }
